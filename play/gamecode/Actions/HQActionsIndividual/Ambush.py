@@ -1,6 +1,6 @@
 from ...Phases import DeployPhase
 
-async def ambush(self, name, game_update_string, primary_player):
+async def ambush(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if not self.omega_ambush_active:
         if self.card_type_of_selected_card_in_hand == "Attachment":
             await DeployPhase.deploy_card_routine_attachment(self, name, game_update_string, True)

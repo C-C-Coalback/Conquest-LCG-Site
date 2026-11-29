@@ -640,6 +640,16 @@ class Game:
         """Queues the damage on spell SFX."""
         self.queued_sound = "spelldamage"
 
+    def get_planet_given_pos(self, planet_pos):
+        """
+        Gets the planet object of a given position.
+        args:
+            planet_pos: position of the planet.
+        returns:
+            Planet card object.
+        """
+        return FindCard.find_planet_card(self.planet_array[planet_pos], self.planet_cards_array)
+
     def get_planet_name(self, planet_pos):
         """
         Gets the name of a planet at the given position.

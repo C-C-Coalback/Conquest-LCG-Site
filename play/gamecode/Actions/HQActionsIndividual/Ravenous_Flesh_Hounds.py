@@ -1,4 +1,4 @@
-async def ravenous_flesh_hounds(self, game_update_string, primary_player, secondary_player, planet_pos, unit_pos):
+async def ravenous_flesh_hounds(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if primary_player.get_number() == game_update_string[1]:
         if primary_player.check_for_trait_given_pos(planet_pos, unit_pos, "Cultist"):
             if primary_player.sacrifice_card_in_hq(unit_pos):

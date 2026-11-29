@@ -1,5 +1,5 @@
-from .. import FindCard
 import copy
+from .HandActionsIndividual import *
 
 
 async def update_game_event_action_hand(self, name, game_update_string, may_nullify=True):
@@ -16,8 +16,6 @@ async def update_game_event_action_hand(self, name, game_update_string, may_null
     ability = card.get_ability()
     urien_rel = primary_player.urien_relevant
     cost = card.get_cost(urien_rel)
-    print(card.get_allowed_phases_while_in_hand(), self.phase)
-    print(card.get_has_action_while_in_hand())
     if not self.action_object.action_chosen:
         can_continue = True
         if primary_player.subject_omega_relevant and self.phase == "COMBAT":
@@ -1227,444 +1225,64 @@ async def update_game_event_action_hand(self, name, game_update_string, may_null
                     primary_player.name_player, "Invalid Phase", "That cannot be played in this phase."
                 )
     elif self.action_object.action_chosen == "Ambush Platform":
-        if self.action_object.player_with_action == self.name_1:
-            primary_player = self.p1
-        else:
-            primary_player = self.p2
-        card = self.preloaded_find_card(primary_player.cards[int(game_update_string[2])])
-        if card.get_card_type() == "Attachment" or card.get_ability() in ["Gun Drones", "Shadowsun's Stealth Cadre", "Escort Drone"]:
-            if not card.get_limited() or primary_player.can_play_limited:
-                primary_player.aiming_reticle_coords_hand_2 = int(game_update_string[2])
-                primary_player.aiming_reticle_color = "blue"
-                self.action_object.chosen_first_card = True
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Cannot Deploy Card",
-                                                  "Already played a Limited card.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Cannot Deploy Card",
-                                              "Card cannot be deployed as an Attachment.")
+        await ambush_platform(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Starblaze's Outpost":
-        if self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_card_type() == "Army":
-                if card.get_faction() == "Tau":
-                    if card.get_cost() <= self.action_object.misc_counter:
-                        primary_player.add_card_to_planet(card, self.action_object.misc_target_planet)
-                        primary_player.remove_card_from_hand(int(game_update_string[2]))
-                        primary_player.reset_aiming_reticle_in_play(self.action_object.position_of_actioned_card[0],
-                                                                    self.action_object.position_of_actioned_card[1])
-                        self.action_cleanup()
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Cost of the unit is higher than the cost of the returned unit.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a Tau unit.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an army unit.")
+        await starblazes_outpost(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Medusae Pact":
-        primary_player.discard_card_from_hand(hand_pos)
-        if len(primary_player.cards) < 6:
-            if not self.action_object.chosen_first_card:
-                self.action_object.chosen_first_card = True
-                if len(secondary_player.cards) > 5:
-                    self.action_object.player_with_action = secondary_player.name_player
-                    await self.send_update_message("Please discard down to 5 cards.")
-                else:
-                    await primary_player.dark_eldar_event_played()
-                    primary_player.torture_event_played(self.action_object.action_chosen)
-                    primary_player.resolve_played_any_event()
-                    self.action_cleanup()
-            else:
-                await secondary_player.dark_eldar_event_played()
-                secondary_player.torture_event_played(self.action_object.action_chosen)
-                secondary_player.resolve_played_any_event()
-                self.action_cleanup()
+        await medusae_pact(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Rapid Evolution":
-        if card.get_card_type() == "Army":
-            if self.action_object.misc_counter[0] < 2:
-                self.action_object.misc_counter[0] = self.action_object.misc_counter[0] + 1
-                primary_player.discard_card_from_hand(hand_pos)
-                self.action_object.action_chosen = "Rapid Evolution Termagant"
-                await self.send_update_message("Please choose a planet to place a Termagant")
-        elif card.get_card_type() == "Attachment":
-            if self.action_object.misc_counter[1] < 2:
-                self.action_object.misc_counter[1] = self.action_object.misc_counter[1] + 1
-                primary_player.discard_card_from_hand(hand_pos)
-                primary_player.draw_card()
-        elif card.get_card_type() == "Support":
-            if self.action_object.misc_counter[2] < 2:
-                self.action_object.misc_counter[2] = self.action_object.misc_counter[2] + 1
-                primary_player.discard_card_from_hand(hand_pos)
-                primary_player.add_resources(1)
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Rapid Evolution cannot discard Events.")
+        await rapid_evolution(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Shrieking Exarch Anrakyr Discard":
-        primary_player.discard_card_from_hand(hand_pos)
-        self.action_object.misc_counter = self.action_object.misc_counter - 1
-        if self.action_object.misc_counter < 1:
-            self.action_object.action_chosen = "Anrakyr the Traveller"
-            await self.send_update_message("Continue with the deployment.")
+        await shrieking_exarch_anrakyr_discard(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Dread Command Barge":
-        if not self.action_object.chosen_first_card:
-            if card.get_faction() != "Necrons":
-                primary_player.discard_card_from_hand(int(game_update_string[2]))
-                self.action_object.chosen_first_card = True
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not a non-Necrons unit.")
+        await dread_command_barge(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Saint Celestine":
-        if not self.action_object.chosen_first_card:
-            if card.get_is_unit():
-                if not card.check_for_a_trait("Elite"):
-                    primary_player.aiming_reticle_coords_hand = hand_pos
-                    primary_player.aiming_reticle_color = "blue"
-                    self.action_object.chosen_first_card = True
-                    self.action_object.misc_counter = card.get_cost()
-                    if self.action_object.misc_counter < 1:
-                        target_planet = self.action_object.position_of_actioned_card[0]
-                        del primary_player.cards[hand_pos]
-                        primary_player.add_card_to_planet(card, target_planet)
-                        primary_player.aiming_reticle_coords_hand = None
-                        primary_player.reset_aiming_reticle_in_play(self.action_object.position_of_actioned_card[0], self.action_object.position_of_actioned_card[1])
-                        self.action_cleanup()
-                    else:
-                        await self.send_update_message("Please pay " + str(self.action_object.misc_counter) + " faith.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Saint Celestine cannot put Elite units into play.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an army unit.")
+        await saint_celestine(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Rapid Assault":
-        if not self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_card_type() == "Army":
-                if card.check_for_a_trait("Kabalite", primary_player.etekh_trait):
-                    if card.get_cost() < 4:
-                        self.action_object.chosen_first_card = True
-                        primary_player.aiming_reticle_coords_hand = int(game_update_string[2])
-                        primary_player.aiming_reticle_color = "blue"
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Cost of the unit is too great.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a Kabalite.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an army unit.")
+        await rapid_assault(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Canoptek Spyder":
-        if not self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_card_type() == "Army":
-                primary_player.discard_card_from_hand(int(game_update_string[2]))
-                self.action_object.chosen_first_card = True
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an army unit.")
+        await canoptek_spyder(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Guerrilla Tactics Discard":
-        primary_player.discard_card_from_hand(hand_pos)
-        self.action_object.misc_counter = self.action_object.misc_counter - 1
-        if self.action_object.misc_counter < 1:
-            self.action_object.action_chosen = "Guerrilla Tactics Move"
-            self.action_object.chosen_first_card = False
-            self.action_object.misc_target_unit = (-1, -1)
-            self.action_object.player_with_action = secondary_player.name_player
+        await guerrilla_tactics_discard(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Twisted Wracks":
-        card = FindCard.find_card(primary_player.cards[int(game_update_string[2])], self.card_array, self.cards_dict,
-                                  self.apoka_errata_cards, self.cards_that_have_errata)
-        if card.check_for_a_trait("Torture"):
-            primary_player.discard_card_from_hand(int(game_update_string[2]))
-            planet_pos, unit_pos = self.action_object.position_of_actioned_card
-            primary_player.ready_given_pos(planet_pos, unit_pos)
-            primary_player.reset_aiming_reticle_in_play(planet_pos, unit_pos)
-            self.action_cleanup()
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is does not have Torture trait.")
+        await twisted_wracks(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Cenobyte Servitor":
-        if not self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_card_type() == "Attachment":
-                if card.check_for_a_trait("Relic"):
-                    self.action_object.chosen_first_card = True
-                    primary_player.aiming_reticle_coords_hand = int(game_update_string[2])
-                    primary_player.aiming_reticle_color = "blue"
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Attachment is not a Relic.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an attachment.")
+        await cenobyte_servitor(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Sudden Adaptation":
-        if self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_cost() <= self.action_object.misc_counter:
-                if card.get_card_type() == "Army":
-                    if card.get_faction() == "Tyranids":
-                        if self.misc_target_choice != card.get_name():
-                            primary_player.add_card_to_planet(card, self.action_object.misc_target_planet)
-                            primary_player.remove_card_from_hand(int(game_update_string[2]))
-                            primary_player.resolve_played_any_event()
-                            self.action_cleanup()
-                        else:
-                            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                              "The name of the new card must be different to the returned card.")
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Card is not a Tyranids unit.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not an army unit.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Cost of the card is greater than the cost of the unit returned.")
-
+        await sudden_adaptation(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Merciless Reclamation":
-        if not self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(int(game_update_string[2]))
-            if card is None:
-                return None
-            if card.get_card_type() == "Army" and card.get_faction() == "Necrons":
-                if card.check_for_a_trait("Soldier", primary_player.etekh_trait) or \
-                        card.check_for_a_trait("Warrior", primary_player.etekh_trait):
-                    self.action_object.misc_counter = card.get_cost()
-                    primary_player.discard_card_from_hand(hand_pos)
-                    self.action_object.chosen_first_card = True
+        await merciless_reclamation(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Unshrouded Truth":
-        if hand_pos not in self.action_object.misc_misc:
-            self.action_object.misc_misc.append(hand_pos)
-            await self.send_update_message(primary_player.name_player + " reveals a " + primary_player.cards[hand_pos])
-            if len(self.action_object.misc_misc) == len(primary_player.cards):
-                await self.send_update_message("Revealed everything. Ending.")
-                self.action_object.misc_misc = None
-                self.action_cleanup()
+        await unshrouded_truth(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Abomination Workshop":
-        primary_player.discard_card_from_hand(hand_pos)
-        if self.action_object.misc_counter >= len(primary_player.cards):
-            if self.action_object.chosen_first_card:
-                self.action_object.player_with_action = primary_player.name_player
-                self.action_cleanup()
-            self.action_object.chosen_first_card = True
-            self.action_object.player_with_action = secondary_player.name_player
-            self.action_object.misc_counter = secondary_player.get_highest_cost_units()
-            if self.action_object.misc_counter >= len(secondary_player.cards):
-                self.action_object.player_with_action = primary_player.name_player
-                self.action_cleanup()
+        await abomination_workshop(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Talyesin's Warlocks":
-        card = primary_player.get_card_in_hand(int(game_update_string[2]))
-        if card is None:
-            return None
-        if card.check_for_a_trait("Warrior", primary_player.etekh_trait):
-            primary_player.discard_card_from_hand(int(game_update_string[2]))
-            planet_pos, unit_pos = self.action_object.position_of_actioned_card
-            primary_player.ready_given_pos(planet_pos, unit_pos)
-            primary_player.reset_aiming_reticle_in_play(planet_pos, unit_pos)
-            self.mask_jain_zar_check_actions(primary_player, secondary_player)
-            self.action_cleanup()
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card does not have Warrior trait.")
+        await talyesins_warlocks(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Behind Enemy Lines":
-        card = primary_player.get_card_in_hand(int(game_update_string[2]))
-        if card is None:
-            return None
-        if card.get_is_unit():
-            self.action_object.chosen_first_card = True
-            self.card_to_deploy = card
-            primary_player.aiming_reticle_color = "blue"
-            primary_player.aiming_reticle_coords_hand = hand_pos
-            self.card_type_of_selected_card_in_hand = "Army"
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not an army unit.")
+        await behind_enemy_lines(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Staging Ground":
-        card = primary_player.get_card_in_hand(int(game_update_string[2]))
-        if card is None:
-            return None
-        if card.get_is_unit():
-            if card.get_cost() < 3:
-                self.action_object.chosen_first_card = True
-                self.card_to_deploy = card
-                primary_player.aiming_reticle_color = "blue"
-                primary_player.aiming_reticle_coords_hand = hand_pos
-                self.card_type_of_selected_card_in_hand = "Army"
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Unit cost is too great.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not an army unit.")
+        await staging_ground(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Launch Pads":
-        card = primary_player.get_card_in_hand(int(game_update_string[2]))
-        if card is None:
-            return None
-        if card.get_is_unit():
-            if card.get_cost() == 3 and card.get_faction() == "Space Marines":
-                self.action_object.chosen_first_card = True
-                self.card_to_deploy = card
-                primary_player.aiming_reticle_color = "blue"
-                primary_player.aiming_reticle_coords_hand = hand_pos
-                self.card_type_of_selected_card_in_hand = "Army"
+        await launch_pads(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Kwik' Konstruckshun":
-        card = primary_player.get_card_in_hand(hand_pos)
-        if card is None:
-            return None
-        if card.get_card_type() == "Support":
-            if card.get_cost() < 4:
-                if primary_player.add_to_hq(card):
-                    primary_player.remove_card_from_hand(hand_pos)
-                    last_el_index = len(primary_player.headquarters) - 1
-                    primary_player.headquarters[last_el_index].quick_construct = True
-                    primary_player.resolve_played_any_event()
-                    self.action_cleanup()
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Cost of the card is too great.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not a Support.")
+        await kwik_konstruckshun(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Crypt of Saint Camila":
-        if not self.action_object.chosen_first_card:
-            card = primary_player.get_card_in_hand(hand_pos)
-            if card is None:
-                return None
-            if not card.check_for_a_trait("Elite"):
-                if card.get_faction() == "Space Marines":
-                    if card.get_card_type() == "Army":
-                        self.action_object.chosen_first_card = True
-                        primary_player.aiming_reticle_coords_hand = int(game_update_string[2])
-                        primary_player.aiming_reticle_color = "blue"
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Card is not an army unit.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a Space Marines unit.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Crypt of Saint Camila cannot put Elite units into play.")
+        await crypt_of_saint_camila(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Slumbering Tomb":
-        primary_player.discard_card_from_hand(int(game_update_string[2]))
-        self.action_object.misc_counter += 1
-        if self.action_object.misc_counter >= 2:
-            primary_player.reset_aiming_reticle_in_play(self.action_object.position_of_actioned_card[0],
-                                                        self.action_object.position_of_actioned_card[1])
-            self.action_cleanup()
+        await slumbering_tomb(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Death from Above":
-        if card.get_is_unit():
-            if card.get_mobile() and not card.check_for_a_trait("Elite"):
-                last_planet = self.determine_last_planet()
-                primary_player.add_card_to_planet(card, last_planet)
-                primary_player.remove_card_from_hand(int(game_update_string[2]))
-                if int(game_update_string[2]) < primary_player.aiming_reticle_coords_hand:
-                    primary_player.aiming_reticle_coords_hand -= 1
-                primary_player.discard_card_from_hand(primary_player.aiming_reticle_coords_hand)
-                primary_player.aiming_reticle_coords_hand = None
-                primary_player.resolve_played_any_event()
-                self.action_cleanup()
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not Mobile and non-Elite.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not an army unit.")
+        await death_from_above(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Biomass Sacrifice":
-        if card.get_is_unit():
-            primary_player.discard_card_from_hand(int(game_update_string[2]))
-            primary_player.add_resources(1)
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not an army unit.")
+        await biomass_sacrifice(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Veteran Brother Maxos":
-        if card.get_is_unit() and card.get_faction() == "Space Marines":
-            if primary_player.spend_resources(card.get_cost()):
-                if primary_player.add_card_to_planet(card, self.action_object.position_of_actioned_card[0]) != -1:
-                    primary_player.remove_card_from_hand(int(game_update_string[2]))
-                    primary_player.reset_aiming_reticle_in_play(self.action_object.position_of_actioned_card[0],
-                                                                self.action_object.position_of_actioned_card[1])
-                    self.action_cleanup()
-                    self.action_object.position_of_actioned_card = (-1, -1)
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Insufficient Resources for that unit.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not a Space Marines army unit.")
+        await veteran_brother_maxos(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Hyperphase Sword":
-        if not self.action_object.chosen_first_card:
-            primary_player.discard_card_from_hand(int(game_update_string[2]))
-            self.action_object.chosen_first_card = True
+        await hyperphase_sword(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Bolster the Defense":
-        card = primary_player.get_card_in_hand(int(game_update_string[2]))
-        if card is None:
-            return None
-        if card.get_card_type() == "Support":
-            if card.get_cost() <= self.action_object.misc_counter:
-                primary_player.add_to_hq(card)
-                primary_player.remove_card_from_hand(int(game_update_string[2]))
-                primary_player.resolve_played_any_event()
-                self.action_cleanup()
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Cost of the card is too great.")
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not a Support.")
+        await bolster_the_defense(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Ominous Wind":
-        primary_player.discard_card_from_hand(int(game_update_string[2]))
-        self.action_object.misc_counter = self.action_object.misc_counter - 1
-        if self.action_object.misc_counter > 0:
-            await self.send_update_message(str(self.action_object.misc_counter) + " cards left to discard")
-        else:
-            primary_player.resolve_played_any_event()
-            self.action_cleanup()
+        await ominous_wind(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Recycle":
-        if primary_player.aiming_reticle_coords_hand != int(game_update_string[2]):
-            primary_player.discard_card_from_hand(int(game_update_string[2]))
-            if primary_player.aiming_reticle_coords_hand is not None:
-                if primary_player.aiming_reticle_coords_hand > int(game_update_string[2]):
-                    primary_player.aiming_reticle_coords_hand -= 1
-            self.action_object.misc_counter += 1
-            if self.action_object.misc_counter > 1:
-                if not primary_player.harbinger_of_eternity_active:
-                    primary_player.discard_card_from_hand(primary_player.aiming_reticle_coords_hand)
-                    primary_player.aiming_reticle_coords_hand = None
-                for _ in range(3):
-                    primary_player.draw_card()
-                primary_player.resolve_played_any_event()
-                self.action_cleanup()
+        await recycle(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)
     elif self.action_object.action_chosen == "Infernal Gateway":
-        if not self.action_object.chosen_first_card:
-            card = FindCard.find_card(primary_player.cards[int(game_update_string[2])], self.card_array,
-                                      self.cards_dict, self.apoka_errata_cards, self.cards_that_have_errata)
-            if card.get_is_unit():
-                if card.get_faction() == "Chaos":
-                    if card.get_cost() <= 3:
-                        primary_player.aiming_reticle_coords_hand_2 = int(game_update_string[2])
-                        primary_player.aiming_reticle_color = "blue"
-                        self.action_object.chosen_first_card = True
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Cost of card is too great.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a Chaos unit.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not an army unit.")
-        else:
-            await self.send_update_message("already chosen a valid unit for infernal gateway")
+        await infernal_gateway(self, name, game_update_string, primary_player, secondary_player, hand_pos, card, ability, urien_rel, cost)

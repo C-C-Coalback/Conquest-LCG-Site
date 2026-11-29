@@ -1,3 +1,6 @@
+from .AttachmentHQActionsIndividual import *
+
+
 async def update_game_event_action_attachment_hq(self, name, game_update_string):
     if name == self.name_1:
         primary_player = self.p1
@@ -212,69 +215,14 @@ async def update_game_event_action_attachment_hq(self, name, game_update_string)
                         await self.send_mistarget_message(primary_player.name_player, "Cannot use ability",
                                                           "Once per phase ability used.")
     elif self.action_object.action_chosen == "Even the Odds":
-        if not self.action_object.chosen_first_card:
-            self.action_object.misc_player_storage = player_owning_card.get_number()
-            player_owning_card.set_aiming_reticle_in_play(planet_pos, unit_pos, "blue")
-            await self.send_update_message(card_chosen.get_name() + " chosen")
-            self.action_object.misc_target_attachment = (planet_pos, unit_pos, attachment_pos)
-            self.action_object.chosen_first_card = True
+        await even_the_odds(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)
     elif self.action_object.action_chosen == "Smuggler's Den":
-        if card_chosen.name_owner == primary_player.get_name_player():
-            if not player_owning_card.headquarters[unit_pos].attachments[attachment_pos].check_for_a_trait("Drone"):
-                primary_player.add_resources(player_owning_card.headquarters[unit_pos].attachments[attachment_pos].get_cost())
-                primary_player.cards.append(player_owning_card.headquarters[unit_pos].attachments[attachment_pos].get_name())
-                del player_owning_card.headquarters[unit_pos].attachments[attachment_pos]
-                self.action_cleanup()
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card has the Drone trait.")
+        await smugglers_den(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)
     elif self.action_object.action_chosen == "Imotekh the Stormlord":
-        if card_chosen.name_owner == primary_player.get_name_player():
-            if self.action_object.chosen_first_card:
-                if "Attachment" == self.action_object.misc_misc:
-                    if not card_chosen.get_unique() and not card_chosen.check_for_a_trait("Elite"):
-                        og_card = self.preloaded_find_card(self.action_object.misc_target_player)
-                        card_chosen.new_ability = self.action_object.misc_target_player
-                        card_chosen.new_ability_has_action_in_play = og_card.get_has_action_while_in_play()
-                        card_chosen.new_ability_allowed_phases_action_in_play = og_card.get_allowed_phases_while_in_play()
-
-                        card_name = card_chosen.get_name()
-                        await self.send_update_message(card_name + " in headquarters gained " +
-                                                    self.action_object.misc_target_player + "'s text box!")
-                        self.action_cleanup()
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                        "Imotkeh cannot target Elites and Uniques.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                    "Type mismatch with the card removed from the game.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target", 
-                                                  "A card in the discard must be removed first.")
+        await imotekh_the_stormlord(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)
     elif self.action_object.action_chosen == "Subdual":
-        if card_chosen.name_owner == self.name_1:
-            self.p1.deck.insert(0, card_chosen.get_name())
-        else:
-            self.p2.deck.insert(0, card_chosen.get_name())
-        del player_owning_card.headquarters[unit_pos].get_attachments()[attachment_pos]
-        primary_player.discard_card_from_hand(primary_player.aiming_reticle_coords_hand)
-        primary_player.aiming_reticle_coords_hand = None
-        self.action_cleanup()
+        await subdual(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)
     elif self.action_object.action_chosen == "Pathfinder Shi Or'es":
-        if game_update_string[2] == primary_player.get_number():
-            if planet_pos == self.action_object.position_of_actioned_card[0]:
-                if unit_pos == self.action_object.position_of_actioned_card[1]:
-                    player_owning_card.add_card_to_discard(card_chosen.get_name())
-                    del player_owning_card.headquarters[unit_pos].get_attachments()[attachment_pos]
-                    player_owning_card.reset_aiming_reticle_in_play(planet_pos, unit_pos)
-                    player_owning_card.ready_given_pos(planet_pos, unit_pos)
-                    self.action_cleanup()
+        await pathfinder_shi_ores(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)
     elif self.action_object.action_chosen == "Calculated Strike":
-        if player_owning_card.headquarters[unit_pos].get_attachments()[attachment_pos].get_limited():
-            player_owning_card.destroy_attachment_from_pos(planet_pos, unit_pos, attachment_pos)
-            primary_player.discard_card_from_hand(primary_player.aiming_reticle_coords_hand)
-            primary_player.aiming_reticle_coords_hand = None
-            self.action_cleanup()
-        else:
-            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                              "Card is not Limited.")
+        await calculated_strike(self, name, game_update_string, primary_player, secondary_player, player_owning_card, card_chosen, planet_pos, unit_pos, attachment_pos)

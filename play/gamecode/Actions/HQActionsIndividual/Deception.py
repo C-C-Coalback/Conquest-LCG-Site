@@ -1,4 +1,4 @@
-async def deception(self, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos):
+async def deception(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     can_continue = True
     if player_owning_card.name_player == secondary_player.name_player:
         possible_interrupts = secondary_player.interrupt_cancel_target_check(planet_pos, unit_pos, event=True)

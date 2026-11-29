@@ -1,4 +1,4 @@
-from .. import FindCard
+from .DiscardActionsIndividual import *
 
 
 async def update_game_event_action_discard(self, name, game_update_string):
@@ -160,168 +160,24 @@ async def update_game_event_action_discard(self, name, game_update_string):
                     await self.send_mistarget_message(primary_player.name_player, "Cannot use ability",
                                                       "Already played a Reanimation Protocol.")
     elif self.action_object.action_chosen == "Drudgery":
-        if not self.action_object.chosen_first_card:
-            if chosen_discard == int(primary_player.number):
-                card = self.preloaded_find_card(primary_player.discard[pos_discard])
-                if card.get_cost() < 4:
-                    if card.get_faction() != "Necrons" and card.get_card_type() == "Army":
-                        self.action_object.chosen_first_card = True
-                        self.misc_target_choice = card.get_name()
-                        primary_player.aiming_reticle_coords_discard = pos_discard
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Card is not a non-Necrons unit.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Cost of the card is too great.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Drudgery only targets our discard pile.")
+        await drudgery(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Eternity Gate":
-        if chosen_discard == int(primary_player.number):
-            primary_player.move_to_top_of_discard(pos_discard)
-        else:
-            secondary_player.move_to_top_of_discard(pos_discard)
-        primary_player.reset_aiming_reticle_in_play(self.action_object.position_of_actioned_card[0],
-                                                    self.action_object.position_of_actioned_card[1])
-        self.action_cleanup()
+        await eternity_gate(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Awake the Sleepers":
-        if chosen_discard == int(primary_player.number):
-            card = primary_player.get_card_in_discard(pos_discard)
-            if card.get_faction() == "Necrons":
-                primary_player.shuffle_card_in_discard_into_deck(pos_discard)
+        await awake_the_sleepers(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Soul Seizure":
-        if not self.action_object.chosen_first_card:
-            if chosen_discard == int(secondary_player.number):
-                card = self.preloaded_find_card(secondary_player.discard[pos_discard])
-                if card.get_card_type() == "Army":
-                    if card.get_cost(primary_player.urien_relevant) <= primary_player.soul_seizure_value:
-                        self.action_object.chosen_first_card = True
-                        secondary_player.aiming_reticle_coords_discard = pos_discard
-                        self.anrakyr_unit_position = pos_discard
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Cost of the card is too great.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a unit.")
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Soul Seizure targets the enemy discard.")
+        await soul_seizure(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Merciless Reclamation":
-        if self.action_object.chosen_first_card and not self.action_object.chosen_second_card:
-            if chosen_discard == int(primary_player.number):
-                card = self.preloaded_find_card(primary_player.discard[pos_discard])
-                if card.get_card_type() == "Army" and card.get_faction() == "Necrons":
-                    if card.check_for_a_trait("Soldier", primary_player.etekh_trait) or \
-                            card.check_for_a_trait("Warrior", primary_player.etekh_trait):
-                        if card.get_cost() == self.action_object.misc_counter + 1:
-                            self.action_object.chosen_second_card = True
-                            primary_player.aiming_reticle_coords_discard = pos_discard
-                            self.anrakyr_unit_position = pos_discard
+        await merciless_reclamation(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Triumvirate of Ynnead":
-        if not self.action_object.chosen_first_card:
-            if chosen_discard == int(primary_player.number):
-                card = self.preloaded_find_card(primary_player.discard[pos_discard])
-                if self.trium_tracker[0] != card.get_name():
-                    if not card.check_for_a_trait("Elite"):
-                        if card.get_card_type() == "Army":
-                            self.card_to_deploy = card
-                            self.action_object.chosen_first_card = True
-                            primary_player.aiming_reticle_coords_discard = pos_discard
-                        else:
-                            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                              "Card is not a unit.")
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Elite units cannot be deployed with Triumvirate of Ynnead.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Triumvirate of Ynnead must deploy cards of different names.")
+        await triumvirate_of_ynnead(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Spore Burst":
-        if not self.action_object.chosen_first_card:
-            if chosen_discard == int(primary_player.number):
-                card = self.preloaded_find_card(primary_player.discard[pos_discard])
-                if card.get_card_type() == "Army":
-                    if card.get_cost() < 4:
-                        self.action_object.chosen_first_card = True
-                        primary_player.aiming_reticle_coords_discard = pos_discard
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Cost of the card is too great.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Card is not a unit.")
+        await spore_burst(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Evolutionary Adaptation":
-        if chosen_discard == int(secondary_player.get_number()):
-            if not self.action_object.chosen_first_card:
-                choices = []
-                card = self.preloaded_find_card(secondary_player.discard[pos_discard])
-                if card.get_card_type() == "Army":
-                    if card.by_base_brutal:
-                        choices.append("Brutal")
-                    if card.by_base_flying:
-                        choices.append("Flying")
-                    if card.by_base_armorbane:
-                        choices.append("Armorbane")
-                    if card.by_base_mobile:
-                        choices.append("Mobile")
-                    if card.by_base_area_effect > 0:
-                        choices.append("Area Effect")
-                        self.stored_area_effect_value = card.by_base_area_effect
-                    if card.by_base_ranged:
-                        choices.append("Ranged")
-                    if choices:
-                        if len(choices) == 1:
-                            self.misc_target_choice = choices[0]
-                            await self.send_update_message(
-                                "Only one keyword: skipping asking which one to take."
-                            )
-                        else:
-                            self.choices_available = choices
-                            self.name_player_making_choices = primary_player.name_player
-                            self.choice_context = "Keyword copied from Evolutionary Adaptation"
-                        self.action_object.chosen_first_card = True
-                        secondary_player.remove_card_from_game(card.get_name())
-                        del secondary_player.discard[pos_discard]
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Target has no keywords to copy.")
+        await evolutionary_adaptation(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Imotekh the Stormlord":
-        if not self.action_object.chosen_first_card:
-            if chosen_discard == int(primary_player.number):
-                card = self.preloaded_find_card(primary_player.discard[pos_discard])
-                if card.get_card_type() != "Event":
-                    if not card.get_unique():
-                        if not card.check_for_a_trait("Elite"):
-                            self.action_object.misc_target_player = card.get_ability()
-                            self.action_object.misc_misc = card.get_card_type()
-                            self.action_object.chosen_first_card = True
-                            primary_player.remove_card_from_game(card.get_name())
-                            del primary_player.discard[pos_discard]
-                            await self.send_update_message("Granting the " + card.get_ability() + "'s text box.")
-                        else:
-                            await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                              "Imotekh the Stormlord cannot swap Elite cards.")
-                    else:
-                        await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                          "Imotekh the Stormlord cannot swap Unique cards.")
-                else:
-                    await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                      "Imotekh the Stormlord cannot swap the textboxes of Event cards.")
+        await imotekh_the_stormlord(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Repair Bay":
-        if chosen_discard == int(primary_player.number):
-            card = self.preloaded_find_card(primary_player.discard[pos_discard])
-            if card.check_for_a_trait("Pilot") or card.check_for_a_trait("Drone"):
-                primary_player.deck.insert(0, card.get_name())
-                del primary_player.discard[pos_discard]
-                self.action_cleanup()
+        await repair_bay(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)
     elif self.action_object.action_chosen == "Particle Whip":
-        if chosen_discard == int(primary_player.number):
-            card = self.preloaded_find_card(primary_player.discard[pos_discard])
-            if card.get_is_unit():
-                primary_player.shuffle_card_in_discard_into_deck(pos_discard)
-                self.action_object.misc_counter += 1
-            else:
-                await self.send_mistarget_message(primary_player.name_player, "Invalid Target",
-                                                  "Card is not a unit.")
+        await particle_whip(self, name, game_update_string, primary_player, secondary_player, chosen_discard, pos_discard)

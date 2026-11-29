@@ -1,4 +1,4 @@
-async def squig_bombin(self, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos):
+async def squig_bombin(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if player_owning_card.get_card_type_given_pos(planet_pos, unit_pos) == "Support":
         can_continue = True
         is_support = True

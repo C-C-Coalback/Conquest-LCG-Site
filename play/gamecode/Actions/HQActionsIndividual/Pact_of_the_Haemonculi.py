@@ -1,4 +1,4 @@
-async def pact_of_the_haemonculi(self, game_update_string, primary_player, secondary_player, unit_pos):
+async def pact_of_the_haemonculi(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if game_update_string[1] == self.number_with_deploy_turn:
         if primary_player.sacrifice_card_in_hq(unit_pos):
             interrupts = secondary_player.search_triggered_interrupts_enemy_discard()

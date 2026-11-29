@@ -1,4 +1,4 @@
-async def tellyporta_pad(self, game_update_string, primary_player, planet_pos, unit_pos):
+async def tellyporta_pad(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if game_update_string[1] == primary_player.get_number():
         card = primary_player.headquarters[unit_pos]
         if card.get_faction() == "Orks":

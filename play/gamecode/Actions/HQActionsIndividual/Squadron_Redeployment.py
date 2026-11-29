@@ -1,4 +1,4 @@
-async def squadron_redeployment(self, game_update_string, primary_player, planet_pos, unit_pos):
+async def squadron_redeployment(self, name, game_update_string, primary_player, secondary_player, player_owning_card, planet_pos, unit_pos, card_chosen, card):
     if not self.action_object.chosen_first_card:
         if game_update_string[1] == primary_player.get_number():
             if primary_player.headquarters[unit_pos].get_attachments():
