@@ -1,4 +1,21 @@
 .import-container {
     display: flex;
     justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.import-container select,
+.import-container input[type="text"] {
+    min-width: 16rem;
+}
+
+.import-add-server {
+    margin-top: 0.75rem;
+}
+
+.import-add-server label {
+    min-width: 7rem;
+    text-align: right;
 }

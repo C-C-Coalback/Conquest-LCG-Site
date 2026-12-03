@@ -51,6 +51,8 @@ def get_user_settings(username):
         create_default_settings_file(username)
     with open(settings_file_json) as json_file:
         data = json.load(json_file)
+    if "deck_import_servers" not in data or not isinstance(data.get("deck_import_servers"), list):
+        data["deck_import_servers"] = []
     return data
 
 
@@ -59,10 +61,92 @@ def create_default_settings_file(username):
         os.mkdir(os.path.join(os.getcwd(), "user_preferences_storage/"))
     json_dict_settings_data = {"zoom": "1.0", "volume": "1.0", "cardback": "Cardback", "background": "Imperial Aquila",
                                "choices_box_h": "-1", "choices_box_v": "-1",
-                               "info_box_h": "-1", "info_box_v": "-1"}
+                               "info_box_h": "-1", "info_box_v": "-1",
+                               "deck_import_servers": []}
     settings_file_json = os.path.join(os.getcwd(), "user_preferences_storage/" + username + ".json")
     with open(settings_file_json, "w") as f:
         json.dump(json_dict_settings_data, f)
+
+
+def normalize_deck_import_server_url(url):
+    if not url:
+        return None
+    url = str(url).strip()
+    if not (url.startswith("http://") or url.startswith("https://")):
+        return None
+    if not url.endswith("/"):
+        url = url + "/"
+    return url
+
+
+def get_deck_import_servers(username):
+    """Return this account's private custom deck-import servers (not shared across users)."""
+    if not username:
+        return []
+    data = get_user_settings(username)
+    servers = data.get("deck_import_servers", [])
+    if not isinstance(servers, list):
+        return []
+    cleaned = []
+    for server in servers:
+        if not isinstance(server, dict):
+            continue
+        label = str(server.get("label", "")).strip()
+        url = normalize_deck_import_server_url(server.get("url", ""))
+        if label and url:
+            cleaned.append({"label": label, "url": url})
+    return cleaned
+
+
+def add_deck_import_server(username, label, url):
+    """Add or update a custom deck-import server for a single user account."""
+    if not username:
+        return {"ok": False, "message": "You must be logged in to add a server.", "servers": []}
+    label = str(label or "").strip()
+    url = normalize_deck_import_server_url(url)
+    if not label:
+        return {"ok": False, "message": "Display name is required.", "servers": get_deck_import_servers(username)}
+    if not url:
+        return {
+            "ok": False,
+            "message": "Server URL must start with http:// or https://",
+            "servers": get_deck_import_servers(username),
+        }
+
+    default_url = "http://conquestdb.com/api/iridial/"
+    if url == default_url:
+        return {
+            "ok": False,
+            "message": "That server is already available as the default.",
+            "servers": get_deck_import_servers(username),
+        }
+
+    data = get_user_settings(username)
+    servers = data.get("deck_import_servers", [])
+    if not isinstance(servers, list):
+        servers = []
+
+    updated = []
+    replaced = False
+    for server in servers:
+        if not isinstance(server, dict):
+            continue
+        existing_url = normalize_deck_import_server_url(server.get("url", ""))
+        if existing_url == url:
+            updated.append({"label": label, "url": url})
+            replaced = True
+        elif existing_url:
+            existing_label = str(server.get("label", "")).strip() or existing_url
+            updated.append({"label": existing_label, "url": existing_url})
+    if not replaced:
+        updated.append({"label": label, "url": url})
+
+    data["deck_import_servers"] = updated
+    settings_file = os.path.join(os.getcwd(), "user_preferences_storage/" + username + ".json")
+    with open(settings_file, "w") as json_file:
+        json.dump(data, json_file)
+
+    return {"ok": True, "message": "Server saved to your account.", "servers": updated, "url": url}
 
 
 def update_settings(username, zoom=None, volume=None, cardback=None, background=None,

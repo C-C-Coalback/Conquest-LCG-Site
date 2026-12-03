@@ -20,22 +20,188 @@
 <div class="import-container">
     <p id="responseMessage">Responses show up here.</p>
 </div>
+<div class="import-container">
+    <label for="deck-server">Server</label>
+    <select id="deck-server" onchange="onServerChange(this)">
+        <option value="{{ default_server_url }}" selected>conquestdb.com</option>
+        {% for server in custom_servers %}
+        <option value="{{ server.url }}">{{ server.label }}</option>
+        {% endfor %}
+        <option value="__add_new__">Add New</option>
+    </select>
+</div>
+<div id="add-server-form" class="import-add-server" hidden>
+    <div class="import-container">
+        <label for="new-server-label">Display name</label>
+        <input id="new-server-label" type="text" placeholder="mycarddb.com">
+    </div>
+    <div class="import-container">
+        <label for="new-server-url">Server URL</label>
+        <input id="new-server-url" type="text" placeholder="http://mycarddb.com/api/iridial/">
+    </div>
+    <div class="import-container">
+        <input type="button" value="Save server" onclick="saveNewServer()">
+        <input type="button" value="Cancel" onclick="cancelAddServer()">
+    </div>
+</div>
 <script>
+    const DEFAULT_SERVER_URL = "{{ default_server_url|escapejs }}";
+    const DEFAULT_SERVER_LABEL = "conquestdb.com";
+    const ADD_NEW_VALUE = "__add_new__";
+    const IS_AUTHENTICATED = {{ user.is_authenticated|yesno:"true,false" }};
+    let customServers = [
+        {% for server in custom_servers %}
+        {"label": "{{ server.label|escapejs }}", "url": "{{ server.url|escapejs }}"}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    function getServerSelect() {
+        return document.querySelector('#deck-server');
+    }
+
+    function ensureTrailingSlash(url) {
+        if (!url) {
+            return url;
+        }
+        return url.endsWith("/") ? url : url + "/";
+    }
+
+    function rebuildServerOptions(selectedUrl) {
+        const select = getServerSelect();
+        select.innerHTML = "";
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = DEFAULT_SERVER_URL;
+        defaultOption.textContent = DEFAULT_SERVER_LABEL;
+        select.appendChild(defaultOption);
+
+        (customServers || []).forEach(function(server) {
+            if (!server || !server.url || server.url === DEFAULT_SERVER_URL) {
+                return;
+            }
+            const option = document.createElement("option");
+            option.value = ensureTrailingSlash(server.url);
+            option.textContent = server.label || server.url;
+            select.appendChild(option);
+        });
+
+        const addNewOption = document.createElement("option");
+        addNewOption.value = ADD_NEW_VALUE;
+        addNewOption.textContent = "Add New";
+        select.appendChild(addNewOption);
+
+        const preferred = selectedUrl || DEFAULT_SERVER_URL;
+        if ([...select.options].some(function(opt) { return opt.value === preferred; })) {
+            select.value = preferred;
+        } else {
+            select.value = DEFAULT_SERVER_URL;
+        }
+        select.dataset.previousValue = select.value;
+    }
+
+    function showAddServerForm() {
+        document.getElementById("add-server-form").hidden = false;
+        document.getElementById("new-server-label").focus();
+    }
+
+    function hideAddServerForm() {
+        document.getElementById("add-server-form").hidden = true;
+        document.getElementById("new-server-label").value = "";
+        document.getElementById("new-server-url").value = "";
+    }
+
+    function cancelAddServer() {
+        const select = getServerSelect();
+        const previous = select.dataset.previousValue || DEFAULT_SERVER_URL;
+        hideAddServerForm();
+        select.value = previous;
+    }
+
+    function onServerChange(selectEl) {
+        if (selectEl.value !== ADD_NEW_VALUE) {
+            selectEl.dataset.previousValue = selectEl.value;
+            hideAddServerForm();
+            return;
+        }
+
+        if (!IS_AUTHENTICATED) {
+            $('#responseMessage').text("You must be logged in to add a private server to your account.");
+            selectEl.value = selectEl.dataset.previousValue || DEFAULT_SERVER_URL;
+            return;
+        }
+
+        showAddServerForm();
+    }
+
+    function saveNewServer() {
+        if (!IS_AUTHENTICATED) {
+            $('#responseMessage').text("You must be logged in to add a private server to your account.");
+            cancelAddServer();
+            return;
+        }
+
+        const label = document.getElementById("new-server-label").value.trim();
+        const urlInput = document.getElementById("new-server-url").value.trim();
+        const url = ensureTrailingSlash(urlInput);
+
+        if (!label) {
+            $('#responseMessage').text("Display name is required.");
+            return;
+        }
+        if (!url || !/^https?:\/\//i.test(url)) {
+            $('#responseMessage').text("Server URL must start with http:// or https://");
+            return;
+        }
+
+        $.ajax({
+            url: '/decks/ajax_add_import_server/',
+            type: 'POST',
+            data: {
+                'label': label,
+                'url': url,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                $('#responseMessage').text(response.message || "");
+                if (response.ok) {
+                    customServers = response.servers || [];
+                    hideAddServerForm();
+                    rebuildServerOptions(response.url || url);
+                } else {
+                    getServerSelect().value = ADD_NEW_VALUE;
+                }
+            },
+            error: function() {
+                $('#responseMessage').text("Could not save server to your account.");
+                getServerSelect().value = ADD_NEW_VALUE;
+            }
+        });
+    }
+
     function sendDeck() {
         var deck_key = document.querySelector('#deck-key').value;
+        var serverSelect = getServerSelect();
+        var server_base = serverSelect.value;
+
+        if (server_base === ADD_NEW_VALUE) {
+            $('#responseMessage').text("Choose a server before importing, or save the new server first.");
+            return;
+        }
+
         if (deck_key === "") {
             console.log("deck is blank");
             $('#responseMessage').text("You have not entered anything into the key area.");
         } else {
             $.ajax({
-                url: '/decks/ajax_import/',  // The URL of the Django view that handles the request
+                url: '/decks/ajax_import/',
                 type: 'POST',
                 data: {
                     'deck_key': deck_key,
-                    'csrfmiddlewaretoken': '{{ csrf_token }}' // CSRF token for security
+                    'server_base': server_base,
+                    'csrfmiddlewaretoken': '{{ csrf_token }}'
                 },
                 success: function(response) {
-                    $('#responseMessage').text(response.message);  // Update the page dynamically
+                    $('#responseMessage').text(response.message);
                     const message = response.message;
                     console.log(message);
                     if (message === "Found and saved deck") {
@@ -45,5 +211,18 @@
             });
         }
     }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        if (!Array.isArray(customServers)) {
+            customServers = [];
+        }
+        rebuildServerOptions(DEFAULT_SERVER_URL);
+        const select = getServerSelect();
+        select.addEventListener("focus", function() {
+            if (select.value !== ADD_NEW_VALUE) {
+                select.dataset.previousValue = select.value;
+            }
+        });
+    });
 </script>
 {% endblock %}
