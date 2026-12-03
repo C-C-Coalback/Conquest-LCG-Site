@@ -18,7 +18,7 @@ podman run --rm -it --network=host -p 6379:6379/tcp docker.io/redis:latest
 
 Now, from inside our `ConquestSite` directory, we create new temporary container;
 ~~~
-podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3-alpine ash
+podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine sh
 ~~~
 
 # From within the new container, we run;
@@ -47,7 +47,7 @@ Redis-cache:
 
 Conquest:
 ```
-podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine ash -c \
+podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine sh -c \
 "source .venv/bin/activate && \
 daphne -b 0.0.0.0 -p 8000 conquest_site.asgi:application"
 ```
