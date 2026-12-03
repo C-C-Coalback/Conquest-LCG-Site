@@ -149,6 +149,101 @@ def add_deck_import_server(username, label, url):
     return {"ok": True, "message": "Server saved to your account.", "servers": updated, "url": url}
 
 
+def _write_deck_import_servers(username, servers):
+    data = get_user_settings(username)
+    data["deck_import_servers"] = servers
+    settings_file = os.path.join(os.getcwd(), "user_preferences_storage/" + username + ".json")
+    with open(settings_file, "w") as json_file:
+        json.dump(data, json_file)
+
+
+def update_deck_import_server(username, original_url, label, url):
+    """Edit an existing private deck-import server for one account."""
+    if not username:
+        return {"ok": False, "message": "You must be logged in to edit a server.", "servers": []}
+
+    original_url = normalize_deck_import_server_url(original_url)
+    label = str(label or "").strip()
+    url = normalize_deck_import_server_url(url)
+    servers = get_deck_import_servers(username)
+
+    if not original_url:
+        return {"ok": False, "message": "Original server URL is required.", "servers": servers}
+    if not label:
+        return {"ok": False, "message": "Display name is required.", "servers": servers}
+    if not url:
+        return {
+            "ok": False,
+            "message": "Server URL must start with http:// or https://",
+            "servers": servers,
+        }
+
+    default_url = "http://conquestdb.com/api/iridial/"
+    if url == default_url:
+        return {
+            "ok": False,
+            "message": "That server is already available as the default.",
+            "servers": servers,
+        }
+
+    found = False
+    updated = []
+    for server in servers:
+        if server["url"] == original_url:
+            found = True
+            continue
+        if server["url"] == url:
+            return {
+                "ok": False,
+                "message": "Another saved server already uses that URL.",
+                "servers": servers,
+            }
+        updated.append(server)
+
+    if not found:
+        return {
+            "ok": False,
+            "message": "That server was not found on your account.",
+            "servers": servers,
+        }
+
+    updated.append({"label": label, "url": url})
+    _write_deck_import_servers(username, updated)
+    return {
+        "ok": True,
+        "message": "Server updated on your account.",
+        "servers": updated,
+        "url": url,
+    }
+
+
+def delete_deck_import_server(username, url):
+    """Remove a private deck-import server from one account."""
+    if not username:
+        return {"ok": False, "message": "You must be logged in to delete a server.", "servers": []}
+
+    url = normalize_deck_import_server_url(url)
+    servers = get_deck_import_servers(username)
+    if not url:
+        return {"ok": False, "message": "Server URL is required.", "servers": servers}
+
+    updated = [server for server in servers if server["url"] != url]
+    if len(updated) == len(servers):
+        return {
+            "ok": False,
+            "message": "That server was not found on your account.",
+            "servers": servers,
+        }
+
+    _write_deck_import_servers(username, updated)
+    return {
+        "ok": True,
+        "message": "Server removed from your account.",
+        "servers": updated,
+        "url": "http://conquestdb.com/api/iridial/",
+    }
+
+
 def update_settings(username, zoom=None, volume=None, cardback=None, background=None,
                     choices_box_h=None, choices_box_v=None, info_box_h=None, info_box_v=None):
     if not os.path.exists(os.path.join(os.getcwd(), "user_preferences_storage/")):

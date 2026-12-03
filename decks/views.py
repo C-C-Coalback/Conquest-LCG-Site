@@ -66,6 +66,40 @@ def ajax_add_import_server(request):
 
 
 @csrf_exempt
+def ajax_edit_import_server(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "message": "Only POST requests allowed.", "servers": []})
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"ok": False, "message": "You must be logged in to edit a private server.", "servers": []}
+        )
+
+    result = update_settings.update_deck_import_server(
+        request.user.username,
+        request.POST.get("original_url", ""),
+        request.POST.get("label", ""),
+        request.POST.get("url", ""),
+    )
+    return JsonResponse(result)
+
+
+@csrf_exempt
+def ajax_delete_import_server(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "message": "Only POST requests allowed.", "servers": []})
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"ok": False, "message": "You must be logged in to delete a private server.", "servers": []}
+        )
+
+    result = update_settings.delete_deck_import_server(
+        request.user.username,
+        request.POST.get("url", ""),
+    )
+    return JsonResponse(result)
+
+
+@csrf_exempt
 def ajax_import(request):
     default_server_base = DEFAULT_DECK_IMPORT_SERVER
     server_base = _normalize_server_base(request.POST.get("server_base") or default_server_base)

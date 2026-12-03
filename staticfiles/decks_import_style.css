@@ -19,3 +19,12 @@
     min-width: 7rem;
     text-align: right;
 }
+
+.import-server-actions {
+    display: none;
+    gap: 0.35rem;
+}
+
+.import-server-actions.visible {
+    display: inline-flex;
+}

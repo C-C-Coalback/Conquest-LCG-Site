@@ -29,6 +29,10 @@
         {% endfor %}
         <option value="__add_new__">Add New</option>
     </select>
+    <span id="custom-server-actions" class="import-server-actions">
+        <input type="button" value="Edit" onclick="startEditServer()">
+        <input type="button" value="Delete" onclick="deleteSelectedServer()">
+    </span>
 </div>
 <div id="add-server-form" class="import-add-server" hidden>
     <div class="import-container">
@@ -40,8 +44,8 @@
         <input id="new-server-url" type="text" placeholder="http://mycarddb.com/api/iridial/">
     </div>
     <div class="import-container">
-        <input type="button" value="Save server" onclick="saveNewServer()">
-        <input type="button" value="Cancel" onclick="cancelAddServer()">
+        <input id="save-server-button" type="button" value="Save server" onclick="saveServerForm()">
+        <input type="button" value="Cancel" onclick="cancelServerForm()">
     </div>
 </div>
 <script>
@@ -54,6 +58,8 @@
         {"label": "{{ server.label|escapejs }}", "url": "{{ server.url|escapejs }}"}{% if not forloop.last %},{% endif %}
         {% endfor %}
     ];
+    let serverFormMode = "add"; // "add" | "edit"
+    let editingOriginalUrl = "";
 
     function getServerSelect() {
         return document.querySelector('#deck-server');
@@ -64,6 +70,32 @@
             return url;
         }
         return url.endsWith("/") ? url : url + "/";
+    }
+
+    function isCustomServerSelected(value) {
+        return value &&
+            value !== DEFAULT_SERVER_URL &&
+            value !== ADD_NEW_VALUE &&
+            (customServers || []).some(function(server) {
+                return server && ensureTrailingSlash(server.url) === ensureTrailingSlash(value);
+            });
+    }
+
+    function findCustomServer(url) {
+        const normalized = ensureTrailingSlash(url);
+        return (customServers || []).find(function(server) {
+            return server && ensureTrailingSlash(server.url) === normalized;
+        }) || null;
+    }
+
+    function updateCustomServerActionsVisibility() {
+        const actions = document.getElementById("custom-server-actions");
+        const selected = getServerSelect().value;
+        if (isCustomServerSelected(selected)) {
+            actions.classList.add("visible");
+        } else {
+            actions.classList.remove("visible");
+        }
     }
 
     function rebuildServerOptions(selectedUrl) {
@@ -97,46 +129,113 @@
             select.value = DEFAULT_SERVER_URL;
         }
         select.dataset.previousValue = select.value;
+        updateCustomServerActionsVisibility();
     }
 
-    function showAddServerForm() {
+    function showServerForm(mode, server) {
+        serverFormMode = mode;
+        editingOriginalUrl = server ? ensureTrailingSlash(server.url) : "";
         document.getElementById("add-server-form").hidden = false;
+        document.getElementById("new-server-label").value = server ? (server.label || "") : "";
+        document.getElementById("new-server-url").value = server ? ensureTrailingSlash(server.url) : "";
+        document.getElementById("save-server-button").value =
+            mode === "edit" ? "Save changes" : "Save server";
         document.getElementById("new-server-label").focus();
     }
 
-    function hideAddServerForm() {
+    function hideServerForm() {
         document.getElementById("add-server-form").hidden = true;
         document.getElementById("new-server-label").value = "";
         document.getElementById("new-server-url").value = "";
+        document.getElementById("save-server-button").value = "Save server";
+        serverFormMode = "add";
+        editingOriginalUrl = "";
     }
 
-    function cancelAddServer() {
+    function cancelServerForm() {
         const select = getServerSelect();
         const previous = select.dataset.previousValue || DEFAULT_SERVER_URL;
-        hideAddServerForm();
-        select.value = previous;
+        hideServerForm();
+        if (select.value === ADD_NEW_VALUE) {
+            select.value = previous;
+        }
+        updateCustomServerActionsVisibility();
     }
 
     function onServerChange(selectEl) {
         if (selectEl.value !== ADD_NEW_VALUE) {
             selectEl.dataset.previousValue = selectEl.value;
-            hideAddServerForm();
+            hideServerForm();
+            updateCustomServerActionsVisibility();
             return;
         }
 
         if (!IS_AUTHENTICATED) {
             $('#responseMessage').text("You must be logged in to add a private server to your account.");
             selectEl.value = selectEl.dataset.previousValue || DEFAULT_SERVER_URL;
+            updateCustomServerActionsVisibility();
             return;
         }
 
-        showAddServerForm();
+        updateCustomServerActionsVisibility();
+        showServerForm("add", null);
     }
 
-    function saveNewServer() {
+    function startEditServer() {
         if (!IS_AUTHENTICATED) {
-            $('#responseMessage').text("You must be logged in to add a private server to your account.");
-            cancelAddServer();
+            $('#responseMessage').text("You must be logged in to edit a private server.");
+            return;
+        }
+        const selected = getServerSelect().value;
+        const server = findCustomServer(selected);
+        if (!server) {
+            $('#responseMessage').text("Select one of your custom servers to edit.");
+            return;
+        }
+        getServerSelect().dataset.previousValue = selected;
+        showServerForm("edit", server);
+    }
+
+    function deleteSelectedServer() {
+        if (!IS_AUTHENTICATED) {
+            $('#responseMessage').text("You must be logged in to delete a private server.");
+            return;
+        }
+        const selected = getServerSelect().value;
+        const server = findCustomServer(selected);
+        if (!server) {
+            $('#responseMessage').text("Select one of your custom servers to delete.");
+            return;
+        }
+        if (!window.confirm('Delete server "' + server.label + '" from your account?')) {
+            return;
+        }
+
+        $.ajax({
+            url: '/decks/ajax_delete_import_server/',
+            type: 'POST',
+            data: {
+                'url': ensureTrailingSlash(server.url),
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                $('#responseMessage').text(response.message || "");
+                if (response.ok) {
+                    customServers = response.servers || [];
+                    hideServerForm();
+                    rebuildServerOptions(response.url || DEFAULT_SERVER_URL);
+                }
+            },
+            error: function() {
+                $('#responseMessage').text("Could not delete server from your account.");
+            }
+        });
+    }
+
+    function saveServerForm() {
+        if (!IS_AUTHENTICATED) {
+            $('#responseMessage').text("You must be logged in to manage private servers.");
+            cancelServerForm();
             return;
         }
 
@@ -153,27 +252,38 @@
             return;
         }
 
+        const isEdit = serverFormMode === "edit";
+        const data = {
+            'label': label,
+            'url': url,
+            'csrfmiddlewaretoken': '{{ csrf_token }}'
+        };
+        if (isEdit) {
+            data.original_url = editingOriginalUrl;
+        }
+
         $.ajax({
-            url: '/decks/ajax_add_import_server/',
+            url: isEdit ? '/decks/ajax_edit_import_server/' : '/decks/ajax_add_import_server/',
             type: 'POST',
-            data: {
-                'label': label,
-                'url': url,
-                'csrfmiddlewaretoken': '{{ csrf_token }}'
-            },
+            data: data,
             success: function(response) {
                 $('#responseMessage').text(response.message || "");
                 if (response.ok) {
                     customServers = response.servers || [];
-                    hideAddServerForm();
+                    hideServerForm();
                     rebuildServerOptions(response.url || url);
-                } else {
+                } else if (!isEdit) {
                     getServerSelect().value = ADD_NEW_VALUE;
                 }
             },
             error: function() {
-                $('#responseMessage').text("Could not save server to your account.");
-                getServerSelect().value = ADD_NEW_VALUE;
+                $('#responseMessage').text(
+                    isEdit ? "Could not update server on your account."
+                           : "Could not save server to your account."
+                );
+                if (!isEdit) {
+                    getServerSelect().value = ADD_NEW_VALUE;
+                }
             }
         });
     }
