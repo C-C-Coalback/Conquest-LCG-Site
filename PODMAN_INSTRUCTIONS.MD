@@ -2,17 +2,29 @@ NOTE: If you have Docker instead, you can simply replace 'podman' with 'docker' 
 
 To run the Conquest_LCG site locally in a rootless podman container;
 
-From within your downloaded Conquest_LCG-Site folder
+Open up a command terminal. In it:
 
-Run this the first time:
-user@machine ~/Conquest-LCG-Site> podman run --rm -it --network=host -p 6379:6379/tcp docker.io/redis:latest
+Git clone the repo and cd into it. To do this you can run
 
-This will create a temporary container and place you inside it;
-user@machine ~/Conquest-LCG-Site> podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine ash
+~~~
+git clone https://github.com/C-C-Coalback/Conquest-LCG-Site ConquestSite
+cd ConquestSite
+~~~
 
-# From within the container, run;
+First we setup a podman container to handle Redis cache:
+~~~
+podman run --rm -it --network=host -p 6379:6379/tcp docker.io/redis:latest
+~~~
+
+Now, from inside our `ConquestSite` directory, we create new temporary container;
+~~~
+podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine sh
+~~~
+
+# From within the new container, we run;
 
 ```
+pip install --upgrade pip
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -28,10 +40,14 @@ python all_tests.py
 ### Or, just exit the container.
 `exit`
 
-# After that to run the site again, you can just use:
+# To start the site again in a single command, you can use:
 
-`user@machine ~/Conquest-LCG-Site> podman run --rm -it --network=host -p 6379:6379/tcp docker.io/redis:latest`
+Redis-cache:
+`podman run --rm -it --network=host -p 6379:6379/tcp docker.io/redis:latest`
 
-`user@machine ~/Conquest-LCG-Site> podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine ash -c \
+Conquest:
+```
+podman run --rm -it --network=host -v ${PWD}:/app -w /app -p 8000:8000 docker.io/python:3.13-alpine sh -c \
 "source .venv/bin/activate && \
-daphne -b 0.0.0.0 -p 8000 conquest_site.asgi:application"`
+daphne -b 0.0.0.0 -p 8000 conquest_site.asgi:application"
+```
