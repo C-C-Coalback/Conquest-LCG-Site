@@ -1,0 +1,34 @@
+
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+.ebextensions/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+db.sqlite3
+db2.sqlite3
+/errorslog.txt
+/staticfiles/images/CroppedImages/
+/_trial_temp/_trial_marker
+/_trial_temp/user_preferences_storage/P1.json
+/_trial_temp/user_preferences_storage/P2.json
+/_trial_temp/test.log
+.idea/
+media/
+# Python/runtime cache artifacts
+__pycache__/
+*.py[cod]
+
+# Local runtime state and user-local data
+/saved_games/
+/user_preferences_storage/
+/secret_key.txt
+/users_list.txt
+/skills/
+
+# Local deck storage folders generated during testing
+/decks/DeckStorage/*
+/play/gamecode/_trial_temp/
+.vscode
+scratches
+decks/DeckStorage/Test1/*
+decks/DeckStorage/Test2/*

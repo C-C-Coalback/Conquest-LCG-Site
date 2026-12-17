@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+        .box {
+            top: 80px;
+            margin-left:auto;
+            margin-right:auto;
+            width: 30vw;
+            height: auto;
+            background-color: lightblue;
+            opacity:0.8;
+            border: 2px solid blue;
+            padding: 2px;
+        }
+        .greetings {
+            position:absolute;
+            top: 80px;
+            left: 20px;
+        }
+
+        .profile-pic-entry-box {
+          width: 30vw;
+        }
+
+        .profile-pic-entry {
+          background-color: lightblue;
+          border: 2px solid blue;
+          width: 180px
+        }
+</style>
+<div class="box">
+  <h1>Debug commands</h1>
+  <p>Below are a list of debug commands that can be used during the game.</p>
+  <p>Commands are presented in the form of how they should be typed into the chat box in-game. If the command contains any "{}", you will need to replace this with what is indicated in the brackets. For example, a "{planet_pos}" indicates you need to replace this part with a planet number, i.e. 0, 1, 2, etc. Do not include any brackets in your command.</p>
+  <p>There are two kinds of command: safe and unsafe.</p>
+  <p>Safe commands require the game to be in a safe state, i.e. nothing is currently happening.</p>
+  <p>Unsafe commands do not require the game to be in a safe state, but have a higher risk of breaking something irreparably.</p>
+  <h3>Unsafe commands</h3>
+  <p><b>/loaddeck/{deck_name}</b> - Loads a deck that you own with the given name. Once you have loaded a deck, this command does nothing. If your deck is not found, nothing will happen.</p>
+  <p><b>/loadrandom</b> - Loads a random deck that you own with the given name. Once you have loaded a deck, this command does nothing. If you have no decks, nothing will happen.</p>
+  <p><b>/concede</b> - Concedes the game, resulting in a victory for your opponent.</p>
+  <p><b>/resign</b> - Concedes the game, resulting in a victory for your opponent.</p>
+  <p><b>/force-quit-action</b> - Forcefully quits action mode.</p>
+  <p><b>/force-quit-reactions</b> - Forcefully quits all queued reactions.</p>
+  <p><b>/force-quit-effects</b> - Forcefully quits all queued interrupts.</p>
+  <p><b>/force-quit-damage</b> - Forcefully quits all queued instances of damage.</p>
+  <p><b>/force-quit-moves</b> - Forcefully quits all queued moves.</p>
+  <p><b>/force-quit-choices</b> - Forcefully quits the choices.</p>
+  <p><b>/swap-choice</b> - Swaps player making choice.</p>
+  <p><b>/cancel-attack</b> - Forcefully undoes an attack. Should only be used after selecting an attacker and before selecting the defender.</p>
+  <p><b>/debug-reactions</b> - Shows the currently queued reactions of each player.</p>
+  <p><b>/debug-interrupts</b> - Shows the currently queued interrupts of each player.</p>
+  <p><b>/debug-info</b> - Shows generic debug info.</p>
+  <p><b>/toggle-search</b> - Toggles a particular problem variable in the game.</p>
+  <p><b>/cancel-debug</b> - Cancels debug mode.</p>
+  <h3>Safe commands</h3>
+  <p>There are two types of safe commands, which can be thought of by how difficult they are to use.</p>
+  <h4>Simple commands</h4>
+  <p>Simple commands generally only involve a single "/" at the beginning of the command, and then prompt the user to click cards in the game to carry out the rest of the command. The command /cancel-debug can be used to quit these commands.</p>
+  <p>The simple commands are:</p>
+  <p><b>/cancel-debug</b> - Cancels an active debug command.</p>
+  <p><b>/savegame</b> - Saves the game as a file on the server. Exact details are unimportant as only I can access the saved game data, but if you encounter a bug and want to submit an error report, use this command.</p>
+  <p><b>/force-deepstrike</b> - Forcibly enters deepstriking mode. Only available if a battle is taking place.</p>
+  <p><b>/unpass-combat</b> - Unpasses both players, letting them take combat turns even if they had passed. Only available in combat phase.</p>
+  <p><b>/unpass-deploy</b> - Unpasses both players, letting them take deploy turns even if they had passed. Only available in deploy phase.</p>
+  <p><b>/skip-deploy</b> - Skips the current player's deploy turn. Only available in deploy phase.</p>
+  <p><b>/toggle-command-rewards</b> - Toggles whether you receive rewards from the command struggles.</p>
+  <p><b>/move-to-top-discard</b> - Prompts the user to click a card in discard to move to the top of the discard.</p>
+  <p><b>/discard</b> - Prompts the user to click a card in hand to discard it. Use /cancel-debug to cancel.</p>
+  <p><b>/sort-hand</b> - Sorts a player's hand. Only the owner of the hand can sort their hand.</p>
+  <p><b>/rearrange-hand</b> - Allows a player to rearrange their hand. Only the owner of the hand can rearrange their hand.</p>
+  <p><b>/shuffle-deck</b> - Shuffles a player's deck.</p>
+  <p><b>/clear-reticle</b> - Prompts the user to click a card to remove the reticle. Use /cancel-debug to cancel.</p>
+  <p><b>/ready-card</b> - Prompts the user to click a card to ready it. Use /cancel-debug to cancel.</p>
+  <p><b>/exhaust-card</b> - Prompts the user to click a card to exhaust it. Use /cancel-debug to cancel.</p>
+  <p><b>/return</b> - Prompts the user to click a card to return it to the owner's hand. Can return all types of cards. Can return cards in the discard. Clicking a card in hand returns it to the top of the deck. Use /cancel-debug to cancel.</p>
+  <p><b>/destroy</b> - Prompts the user to click a card to destroy it. Can destroy all types of cards. Use /cancel-debug to cancel.</p>
+  <p><b>/restore-warlord/{OPTIONAL: player_num}</b> - Restores the user's warlord from bloodied to hale. Can pass a player number to restore that player's warlord.</p>
+  <p><b>/retreat-unit</b> - Prompts the user to click a card to retreat it.</p>
+  <p><b>/move-unit</b> - Prompts the user to select a unit to move, then prompts a planet to move to. Does not support moving to the HQ. Use /cancel-debug to cancel.</p>
+  <p><b>/add-resource</b> - Adds one resource to your resource pool.</p>
+  <p><b>/lose-resource</b> - Subtracts one resource from your resource pool.</p>
+  <h4>Complex commands</h4>
+  <p>Complex commands are more technically demanding than the simple commands, but allow for greater precision or control.</p>
+  <p><b>/shuffle-deck/{player_num}</b> - Shuffle a player's deck.</p>
+  <p><b>/rearrange-deck/{player_num}/{num_cards}</b> - Allows you to rearrange the top {num_cards} of a player's deck.</p>
+  <p><b>/stop-rearrange-deck</b> - Stops rearranging a deck.</p>
+  <p><b>/set-resources/{player_num}/{amount}</b> - Set the resources of a player to {amount}.</p>
+  <p><b>/addcard/{player_num}/{card_name}</b> - Adds a card with the name {card_name} to a player's hand. If the card does not exist, nothing happens. Only attachments, events, army units and supports may be added to the hand.</p>
+  <p><b>/add-to-hq/{player_num}/{card_name}</b> - Adds a card with the name {card_name} to a player's HQ. If the card does not exist, nothing happens. Only supports, army, token and synapse units may be added to the HQ.</p>
+  <p><b>/add-to-play/{player_num}/{planet_num}/{card_name}</b> - Adds a card with the name {card_name} to a player's play area at the planet with index {planet_num}. Only army, token and synapse units may be added to play this way.</p>
+  <p><b>/draw/{player_num}/{amount}</b> - A player draws {amount} cards. Default amount is 1.</p>
+  <p><b>/discard/{player_num}/{card_pos}</b> - A player discards the card at {card_pos} in their hand.</p>
+  <p><b>/discard-name/{player_num}/{card_name}</b> - A player discards one copy of {card_name} from their hand.</p>
+  <p><b>/remove-hand/{player_num}/{card_pos}</b> - A player removes the card at {card_pos} in their hand from the game.</p>
+  <p><b>/remove-discard/{player_num}/{card_pos}</b> - A player removes the card at {card_pos} in their discard pile from the game.</p>
+  <p><b>/fully-remove/{player_num}/{card_pos}</b> - A player removes the card at {card_pos} in their removed from game pile completely.</p>
+  <p><b>/infest-planet/{planet_pos}</b> - Infest target planet.</p>
+  <p><b>/clear-infestation/{planet_pos}</b> - Remove infestation from target planet.</p>
+  <p><b>/clear-reticle/{player_num}/{planet_pos}/{unit_pos}</b> - Clears a reticle at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+  <p><b>/ready-card/{player_num}/{planet_pos}/{unit_pos}</b> - Readies a card at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+  <p><b>/exhaust-card/{player_num}/{planet_pos}/{unit_pos}</b> - Exhausts a card at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+  <p><b>/set-damage/{player_num}/{planet_pos}/{unit_pos}/{amount}</b> - Sets the damage on a card at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+  <p><b>/set-faith/{player_num}/{planet_pos}/{unit_pos}/{amount}</b> - Sets the faith on a card at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+  <p><b>/move-unit/{player_num}/{planet_pos}/{unit_pos}/{destination_planet_pos}</b> - Moves a unit at the given position to the destination planet. Use -2 for {planet_pos} or {destination_planet_pos} to target the HQ.</p>
+  <p><b>/assign-damage/{player_num}/{planet_pos}/{unit_pos}/{amount}</b> - Assigns damage, which allows shielding, a unit at the given position. Use -2 for {planet_pos} to target the HQ.</p>
+</div>
+{% endblock %}

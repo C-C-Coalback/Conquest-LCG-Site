@@ -1,0 +1,1891 @@
+{% extends "base.html" %}
+
+{% block title %}Game{% endblock %}
+
+{% block content %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'play_style_shared.css' %}">
+{% if is_p2 %}
+<link rel="stylesheet" href="{% static 'play_style_p2.css' %}">
+{% else %}
+<link rel="stylesheet" href="{% static 'play_style.css' %}">
+{% endif %}
+<div class="box" onmousemove="getCursor(event)">
+    <div id="hover-container">
+        <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="AdjacentHelperCard">
+        <div id="helper-text-box">
+
+        </div>
+    </div>
+    <div id="contextMenu" class="context-menu">
+        <ul id="contextOptions">
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Ready"></li>
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Exhaust"></li>
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Deal 1 Damage"></li>
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Remove 1 Damage"></li>
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Return"></li>
+            <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Destroy"></li>
+        </ul>
+    </div>
+    <div id="mistarget-info">
+        <p style="color:red">Invalid Target:</p><p style="color: yellow">Card must be an army unit.</p>
+    </div>
+    <div id="chat-log">Use "/loaddeck/{deck_name}" to load a deck<br></div>
+    <input id="chat-message-input" type="text">
+    <input id="chat-message-submit" type="button" value="Send">
+    <div id="info-box" draggable="true" class="draggable">
+        <p class="info-box-sub">Test</p>
+    </div>
+    <div id="full-game-box">
+        <div id="in-play-box">
+            <div id="player-1-cards-planet-0" class="player-1-in-play">
+                <p>P1P0</p>
+            </div>
+            <div id="player-1-cards-planet-1" class="player-1-in-play">
+                <p>P1P1</p>
+            </div>
+            <div id="player-1-cards-planet-2" class="player-1-in-play">
+                <p>P1P2</p>
+            </div>
+            <div id="player-1-cards-planet-3" class="player-1-in-play">
+                <p>P1P3</p>
+            </div>
+            <div id="player-1-cards-planet-4" class="player-1-in-play">
+                <p>P1P4</p>
+            </div>
+            <div id="player-1-cards-planet-5" class="player-1-in-play">
+                <p>P1P5</p>
+            </div>
+            <div id="player-1-cards-planet-6" class="player-1-in-play">
+                <p>P1P6</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-0">
+                <p>PLANET0</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-1">
+                <p>PLANET1</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-2">
+                <p>PLANET2</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-3">
+                <p>PLANET3</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-4">
+                <p>PLANET4</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-5">
+                <p>PLANET5</p>
+            </div>
+            <div class="planet-div" id="div-PLANETS-6">
+                <p>PLANET6</p>
+            </div>
+            <div id="player-2-cards-planet-0" class="player-2-in-play">
+                <p>P2P0</p>
+            </div>
+            <div id="player-2-cards-planet-1" class="player-2-in-play">
+                <p>P2P1</p>
+            </div>
+            <div id="player-2-cards-planet-2" class="player-2-in-play">
+                <p>P2P2</p>
+            </div>
+            <div id="player-2-cards-planet-3" class="player-2-in-play">
+                <p>P2P3</p>
+            </div>
+            <div id="player-2-cards-planet-4" class="player-2-in-play">
+                <p>P2P4</p>
+            </div>
+            <div id="player-2-cards-planet-5" class="player-2-in-play">
+                <p>P2P5</p>
+            </div>
+            <div id="player-2-cards-planet-6" class="player-2-in-play">
+                <p>P2P6</p>
+            </div>
+        </div>
+        <fieldset id="current-hand-player-1"{% if is_p2 %} class="card-stack"{% else %} class="hand-friendly friendly-card-stack"{% endif %}>
+            <legend>CARDS P1: 0 CARDS</legend>
+        </fieldset>
+        <fieldset id="current-hand-player-2"{% if is_p2 is False %} class="card-stack"{% else %} class="hand-friendly friendly-card-stack"{% endif %}>
+            <legend>CARDS P2: 0 CARDS</legend>
+        </fieldset>
+        <div id="current-deck-player-1"{% if is_p2 is False%} class="friendly-deck"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Cardback.png" alt="didnt work" id="deck-p1" class="Card">
+            <div id="count-deck-p1">
+                <p>10</p>
+            </div>
+        </div>
+        <div id="current-deck-player-2"{% if is_p2%} class="friendly-deck"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Cardback.png" alt="didnt work" id="deck-p2" class="Card">
+            <div id="count-deck-p2">
+                <p>10</p>
+            </div>
+        </div>
+        <div id="headquarters-player-1">
+            <p>Test hq p1</p>
+        </div>
+        <div id="headquarters-player-2">
+            <p>Test hq p2</p>
+        </div>
+        <div id ="resources-player-1">
+            <p>Resources p1</p>
+        </div>
+        <div id ="resources-player-2">
+            <p>Resources p2</p>
+        </div>
+        <div id="victory-display-player-1">
+            <p></p>
+        </div>
+        <div id="victory-display-player-2">
+            <p></p>
+        </div>
+        <div id="initiative-player-1">
+            <img src="/static/images/Initiative.png" class="initiative">
+        </div>
+        <div id="initiative-player-2">
+            <img src="/static/images/Initiative.png" class="initiative">
+        </div>
+        <div id="current-discard-player-1"{% if is_p2 is False%} class="friendly-discard"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="discard-p1" class="Card" onclick="showDiscard(this.id);">
+        </div>
+        <div id="current-removed-player-1"{% if is_p2 is False%} class="friendly-removed"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="removed-p1" class="Card" onclick="showRemoved(this.id);">
+        </div>
+        <div id="current-discard-player-2"{% if is_p2%} class="friendly-discard"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="discard-p2" class="Card" onclick="showDiscard(this.id);">
+        </div>
+        <div id="current-removed-player-2"{% if is_p2%} class="friendly-removed"{% endif %}>
+            <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="removed-p2" class="Card" onclick="showRemoved(this.id);">
+        </div>
+        <div id="expanded-DISCARD_PILE-1">
+            <div id="expanded-discard-1-settings">
+                <input type="image" id="IN_DISCARD/1/0" src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" class="Card" onclick="testImageButton(this.id);">
+            </div>
+        </div>
+        <div id="expanded-REMOVED_PILE-1">
+            <div id="expanded-removed-1-settings">
+                <input type="image" id="REMOVED/1/0" src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" class="Card" onclick="testImageButton(this.id);">
+            </div>
+        </div>
+        <div id="expanded-DISCARD_PILE-2">
+            <div id="expanded-discard-2-settings">
+                <input type="image" id="IN_DISCARD/2/0" src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" class="Card" onclick="testImageButton(this.id);">
+            </div>
+        </div>
+        <div id="expanded-REMOVED_PILE-2">
+            <div id="expanded-removed-2-settings">
+                <input type="image" id="REMOVED/2/0" src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" class="Card" onclick="testImageButton(this.id);">
+            </div>
+        </div>
+    </div>
+    <img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="didnt work" id="LargeHelperCard" onclick="changeHelperSize()">
+    <div id="increase-zoom-div">
+        <input id="inc-zoom" type="button" value="Zoom In" onclick="increaseZoom();">
+    </div>
+    <div id="decrease-zoom-div">
+        <input id="dec-zoom" type="button" value="Zoom Out" onclick="decreaseZoom();">
+    </div>
+    <div id="in-game-settings-div">
+        <input id="open-in-game-settings" type="button" value="In-Game Settings" onclick="toggleInGameSettingsBox();">
+    </div>
+    <div id="in-game-settings-dialog">
+        <h3 id="in-game-settings-header">In-Game Settings</h3>
+        <!--
+        <label class="in-game-settings-option">
+            <input id="setting-toggle-hints" type="checkbox" checked onchange="setHintsEnabled(this.checked)">
+            Toggle Hints in the info-box
+        </label>
+        -->
+        <div class="in-game-settings-option in-game-settings-slider-option">
+            <label for="setting-preview-size">Preview size</label>
+            <input id="setting-preview-size" type="range" min="70" max="170" step="5" value="100" oninput="setHoverPreviewScalePercent(this.value)">
+            <span id="setting-preview-size-value">100%</span>
+        </div>
+        <label class="in-game-settings-option">
+            <input id="setting-toggle-preview" type="checkbox" checked onchange="toggleAdjacentHoverCard(this.checked)">
+            Toggle preview-on-hover on/off
+        </label>
+        <input id="close-in-game-settings" type="button" value="Close" onclick="toggleInGameSettingsBox();">
+    </div>
+    <div id="pass-player-1">
+        <input id="pass-P1" type="button" value="PASS" onclick="testImageButton(this.id);">
+    </div>
+    <div id="request-action-div">
+        <input id="action-button" type="button" value="ACTION" onclick="testImageButton(this.id);">
+    </div>
+    <div id="search-collapse" draggable="true" class="draggable">
+        <details>
+        <summary>Not started</summary>
+        <input type="image" src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Nazdreg.png" alt="bugged" id="Search-0" onclick="testImageButton(this.id);" class="Card" onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`
+        </details>
+    </div>
+    <div id="victory-message-box">
+        <h1 id="victory-message" style="color:yellow">
+            This player wins!
+        </h1>
+        <h3 id="reason-victory" style="color:yellow">
+            The game was decided by planet icons (3 red)!
+        </h3>
+        <input type="button" onclick="closeVictoryMessage()" value="Close">
+    </div>
+</div>
+{{ game_id|json_script:"game-id" }}
+<script>
+    const pledges_array = ["https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Anvil_Strike_Force.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Gladius_Strike_Force.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Talon_Strike_Force.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Holy_Crusade.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Munitorum_Support.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Senatorum_Directives.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/WAAAGH!_Arbuttz.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/WAAAGH!_Zanzag.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/WAAAGH!_Ungskar.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Dark_Allegiance.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Myriad_Excesses.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Unstoppable_Tide.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Prophets_of_Flesh.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/The_Broken_Sigil.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/The_Flayed_Mask.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Children_of_the_Stars.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Followers_of_Asuryan.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Ghosts_of_Cegorach.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Bork'an_Sept.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Dal'yth_Sept.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Vior'la_Sept.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Hive_Fleet_Behemoth.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Hive_Fleet_Kraken.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Hive_Fleet_Leviathan.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Maynarkh_Dynasty.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Novokh_Dynasty.png",
+                           "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Sautekh_Dynasty.png"];
+
+    const cardback_1 = "{{cardback_1|escapejs}}";
+    const cardback_2 = "{{cardback_2|escapejs}}";
+
+    var background = `background: #050505 url("{{ background|escapejs }}") no-repeat; background-size: 100% 100%;`;
+
+    document.body.style = background;
+
+    function replaceCardbacksText_1(original_string) {
+        var result = original_string.replaceAll("Cardback", cardback_1);
+        return result;
+    }
+
+    function replaceCardbacksText_2(original_string) {
+        var result = original_string.replaceAll("Cardback", cardback_2);
+        return result;
+    }
+
+    function replaceCardback(original_string, p_num) {
+        var result = "Cardback";
+        if (original_string === "Cardback") {
+            if (p_num === "1") {
+                result = replaceCardbacksText_1(original_string);
+            } else {
+                result = replaceCardbacksText_2(original_string);
+            }
+        }
+        return result;
+    }
+
+    const roomName = JSON.parse(document.getElementById('game-id').textContent);
+	var ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const gameSocket = new WebSocket(
+	    ws_scheme
+            + '://'
+            + window.location.host
+            + '/ws/play/'
+            + roomName
+            + '/'
+        );
+
+        var current_zoom = 1;
+
+        function applyZoom() {
+            elements = document.querySelectorAll('.Card-div');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+                elements[i].style.width = (6.63 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Exhausted-Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+                elements[i].style.width = (6.63 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Attachment-Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+                elements[i].style.width = (6.63 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Exhausted-Attachment-Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+                elements[i].style.width = (6.63 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Token-Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (6 * current_zoom).toString() + "vh";
+                elements[i].style.width = (4.42 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Exhausted-Token-Card');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (6 * current_zoom).toString() + "vh";
+                elements[i].style.width = (4.42 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.Damage');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (30 * current_zoom).toString() + "px";
+                elements[i].style.width = (30 * current_zoom).toString() + "px";
+            }
+            elements = document.querySelectorAll('.Faith');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (30 * current_zoom).toString() + "px";
+                elements[i].style.width = (30 * current_zoom).toString() + "px";
+            }
+            elements = document.querySelectorAll('.infestation-token');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (4 * current_zoom).toString() + "vh";
+                elements[i].style.width = (4 * current_zoom).toString() + "vw";
+            }
+            elements = document.querySelectorAll('.aiming-reticle');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (9 * current_zoom).toString() + "vh";
+                elements[i].style.width = (6.63 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.large-aiming-reticle');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (10 * current_zoom).toString() + "vh";
+                elements[i].style.width = (10 * current_zoom).toString() + "vw";
+            }
+            elements = document.querySelectorAll('.planet');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (10 * current_zoom).toString() + "vh";
+                elements[i].style.width = (10 * current_zoom).toString() + "vw";
+            }
+            elements = document.querySelectorAll('.planet-div');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (10 * current_zoom).toString() + "vh";
+                elements[i].style.width = (10 * current_zoom).toString() + "vw";
+            }
+            elements = document.querySelectorAll('.player-2-in-play');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (18 * current_zoom).toString() + "vh";
+                elements[i].style.maxHeight = (18 * current_zoom).toString() + "vh";
+            }
+            elements = document.querySelectorAll('.player-1-in-play');
+            for (var i = 0; i < elements.length; i++) {
+                elements[i].style.height = (18 * current_zoom).toString() + "vh";
+                elements[i].style.maxHeight = (18 * current_zoom).toString() + "vh";
+            }
+
+            element = document.getElementById('headquarters-player-1');
+            element.style.minHeight = (9 * current_zoom).toString() + "vh";
+
+            element = document.getElementById('headquarters-player-2');
+            element.style.minHeight = (9 * current_zoom).toString() + "vh";
+
+            element = document.getElementById('current-hand-player-1');
+            element.style.minHeight = (9 * current_zoom).toString() + "vh";
+
+            element = document.getElementById('current-hand-player-2');
+            element.style.minHeight = (9 * current_zoom).toString() + "vh";
+
+            element = document.getElementById('in-play-box');
+            element.style.height = (570 * current_zoom).toString() + "px";
+            element.style.width = (105 * current_zoom).toString() + "vw";
+            var row_height_1 = (110 * current_zoom).toString() + "px";
+            var row_height_2 = (230 * current_zoom).toString() + "px";
+            var row_height_3 = "";
+            element.style.gridTemplateRows = row_height_1 + " " + row_height_2 + " " + row_height_1;
+
+            element = document.getElementById('full-game-box');
+            element.style.height = (98 * current_zoom).toString() + "vh";
+            row_height_1 = "calc(" + (10 * current_zoom).toString() + "vh + 15px)";
+            row_height_2 = (10 * current_zoom).toString() + "vh";
+            row_height_3 = "auto";
+            element.style.gridTemplateRows = row_height_1 + " " + row_height_2 + " " + row_height_3 + " " + row_height_2 + " " + row_height_1;
+            var column_width_1 = (6.63 * current_zoom).toString() + "vh";
+            var column_width_2 = "auto";
+            var column_width_3 = "calc(" + (10 * current_zoom).toString() + "vw + 10px)";
+            element.style.gridTemplateColumns = column_width_1 + " " + column_width_1 + " " + column_width_1 + " " + column_width_2 + " " + column_width_3;
+        }
+
+        function increaseZoom() {
+            current_zoom = current_zoom + 0.1;
+            // applyZoom();
+        }
+
+        function decreaseZoom() {
+            current_zoom = current_zoom - 0.1;
+            if (current_zoom < 0.1) {
+                current_zoom = 0.1;
+            }
+            // applyZoom();
+        }
+
+        document.querySelector('#chat-log').value += ('Use \"/loaddeck/{deck_name}\" to load a deck\n');
+
+        var draggableHand = [];
+
+        cardHeight = 100;
+        cardWidth = 63;
+        var inPlayPlanets = ["true", "true", "true", "true", "true", "false", "false"];
+        var firstPlanetMessage = "true";
+        var tokenNames = ["Cultist", "Guardsman", "Khymera", "Snotlings", "Termagant"];
+        var mouse_x = 0;
+        var mouse_y = 0;
+        var last_initial_hand_pos_x = 0;
+        var last_moved_hand_id = "-1";
+        var helper_is_large = "F";
+        var own_player_number = "0";
+        var dist_between_two_hand_cards = 0;
+        var num_cards_in_hand = 0;
+        var active_string_id = "";
+        var stored_focused_planet = -1;
+        var hover_preview_scale_percent = 100;
+        var current_helper_width = "min(15vw, 22.1vh)";
+        var current_helper_height = "30vh";
+        var current_adj_helper_width = "min(15vw, 22.1vh)";
+        var current_adj_helper_height = "30vh";
+
+        function playSound(url) {
+            console.log(url);
+            var ourAudio = document.createElement('audio'); // Create a audio element using the DOM
+            ourAudio.volume = {{ volume }};
+            ourAudio.style.display = "none"; // Hide the audio element
+            ourAudio.src = url; // Set resource to our URL
+            ourAudio.autoplay = true; // Automatically play sound
+            ourAudio.onended = function() {
+                this.remove(); // Remove when played.
+            };
+            document.body.appendChild(ourAudio);
+        }
+
+        function toggleAdjacentHoverCard(enabled) {
+            if (enabled) {
+                document.getElementById("AdjacentHelperCard").style.display = "block";
+            } else {
+                document.getElementById("AdjacentHelperCard").style.display = "none";
+            }
+        }
+
+        function toggleInGameSettingsBox() {
+            var settingsDialog = document.getElementById("in-game-settings-dialog");
+            if (settingsDialog.style.display === "block") {
+                settingsDialog.style.display = "none";
+            } else {
+                settingsDialog.style.display = "block";
+            }
+        }
+
+        function setHoverPreviewScalePercent(percentValue) {
+            var parsedPercent = parseInt(percentValue, 10);
+            if (isNaN(parsedPercent)) {
+                parsedPercent = 100;
+            }
+            if (parsedPercent < 70) {
+                parsedPercent = 70;
+            }
+            if (parsedPercent > 170) {
+                parsedPercent = 170;
+            }
+            hover_preview_scale_percent = parsedPercent;
+            var default_adj_helper_width_one = 15 * hover_preview_scale_percent / 100; // vw
+            var default_adj_helper_width_two = 22.1 * hover_preview_scale_percent / 100; // vh
+            var default_adj_helper_height = 30 * hover_preview_scale_percent / 100; // vh
+            current_adj_helper_height = default_adj_helper_height.toString() + "vh"
+            current_adj_helper_width = "min(" + default_adj_helper_width_one.toString() + "vw, " + default_adj_helper_width_two.toString() + "vh)";
+            console.log(current_adj_helper_height)
+            console.log(current_adj_helper_width)
+            var previewScaleValue = document.getElementById("setting-preview-size-value");
+            if (previewScaleValue) {
+                previewScaleValue.innerHTML = hover_preview_scale_percent.toString() + "%";
+            }
+        }
+
+        function updateGridTemplateColumns(first_pos_in_play, focused_planet) {
+            var new_grid_template_columns = ``;
+            var had_in_play_planet = "false";
+            for (var i = 0; i < inPlayPlanets.length; i++) {
+                if (focused_planet !== -1) {
+                    if (focused_planet === i) {
+                        new_grid_template_columns += (1 + getNumberPlanetsRemoved()).toString() + `fr`;
+                    } else if (inPlayPlanets[i] === "false") {
+                        if (had_in_play_planet === "true") {
+                            console.log("already had in play");
+                            new_grid_template_columns += `1fr`;
+                        } else {
+
+                        }
+                    } else {
+                        had_in_play_planet = "true";
+                        new_grid_template_columns += `1fr`;
+                    }
+                } else {
+                    if (inPlayPlanets[i] === "true") {
+                        new_grid_template_columns += `1fr`;
+                        had_in_play_planet = "true";
+                    } else if (had_in_play_planet === "true") {
+                        new_grid_template_columns += `1fr`;
+                    }
+                }
+                new_grid_template_columns += ` `;
+                console.log(new_grid_template_columns);
+            }
+            document.getElementById("in-play-box").style.gridTemplateColumns = new_grid_template_columns;
+        }
+
+        function updateDisplays(hideUnrevealedPlanets) {
+
+        }
+
+        function setPlanetAppearances(first_pos_in_play, forced_width, focused_planet) {
+            if (first_pos_in_play === -1) {
+                first_pos_in_play = 6;
+            }
+            stored_focused_planet = focused_planet;
+            console.log(inPlayPlanets);
+            console.log(first_pos_in_play);
+            console.log(focused_planet);
+            var planet_width_value = "10vw";
+            if (first_pos_in_play === 0) {
+                planet_width_value = "10vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play10 play11 play12 play13 play14 play15 play16"
+                "planet0 planet1 planet2 planet3 planet4 planet5 planet6"
+                "play20 play21 play22 play23 play24 play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play20 play21 play22 play23 play24 play25 play26"
+                "planet0 planet1 planet2 planet3 planet4 planet5 planet6"
+                "play10 play11 play12 play13 play14 play15 play16"`;
+                {% endif %}
+            }
+            if (first_pos_in_play === 1) {
+                planet_width_value = "11vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play11 play12 play13 play14 play15 play16"
+                "planet1 planet2 planet3 planet4 planet5 planet6"
+                "play21 play22 play23 play24 play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play21 play22 play23 play24 play25 play26"
+                "planet1 planet2 planet3 planet4 planet5 planet6"
+                "play11 play12 play13 play14 play15 play16"`;
+                {% endif %}
+            } else if (first_pos_in_play === 2) {
+                planet_width_value = "13vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play12 play13 play14 play15 play16"
+                "planet2 planet3 planet4 planet5 planet6"
+                "play22 play23 play24 play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play22 play23 play24 play25 play26"
+                "planet2 planet3 planet4 planet5 planet6"
+                "play12 play13 play14 play15 play16"`;
+                {% endif %}
+            } else if (first_pos_in_play === 3) {
+                planet_width_value = "17vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play13 play14 play15 play16"
+                "planet3 planet4 planet5 planet6"
+                "play23 play24 play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play23 play24 play25 play26"
+                "planet3 planet4 planet5 planet6"
+                "play13 play14 play15 play16"`;
+                {% endif %}
+            } else if (first_pos_in_play === 4) {
+                planet_width_value = "23vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play14 play15 play16"
+                "planet4 planet5 planet6"
+                "play24 play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play24 play25 play26"
+                "planet4 planet5 planet6"
+                "play14 play15 play16"`;
+                {% endif %}
+            } else if (first_pos_in_play === 5) {
+                planet_width_value = "35vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play15 play16"
+                "planet5 planet6"
+                "play25 play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play25 play26"
+                "planet5 planet6"
+                "play15 play16"`;
+                {% endif %}
+            } else if (first_pos_in_play === 6) {
+                planet_width_value = "70vw";
+                {% if is_p2 %}
+                new_grid_template_areas = `
+                "play16"
+                "planet6"
+                "play26"`;
+                {% else %}
+                new_grid_template_areas = `
+                "play26"
+                "planet6"
+                "play16"`;
+                {% endif %}
+            }
+            if (focused_planet !== -1) {
+                planet_width_value = "10vw";
+            }
+            updateGridTemplateColumns(first_pos_in_play, focused_planet);
+            for (var i = 0; i < inPlayPlanets.length; i++) {
+                if (i === focused_planet) {
+                    document.getElementById("player-1-cards-planet-" + (i).toString()).style.maxWidth = forced_width;
+                    document.getElementById("player-2-cards-planet-" + (i).toString()).style.maxWidth = forced_width;
+                } else {
+                    document.getElementById("player-1-cards-planet-" + (i).toString()).style.maxWidth = planet_width_value;
+                    document.getElementById("player-2-cards-planet-" + (i).toString()).style.maxWidth = planet_width_value;
+                }
+            }
+            console.log("about to apply");
+            document.getElementById("in-play-box").style.gridTemplateAreas = new_grid_template_areas;
+            console.log("Hopefully changed planets");
+        }
+
+        gameSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const split_data = data.message.split("/");
+            if (split_data[0] === "GAME_INFO") {
+                if (split_data[1] === "PLANETS") {
+                    var newPlanetsArray = [];
+                    var had_in_play_planet = "false";
+                    for (var i = 2; i < split_data.length; i++) {
+                        var card_data_split = split_data[i].split("|");
+                        var card_name = card_data_split[0];
+                        let string_id = (i-2).toString();
+                        var additional_helper_text = card_data_split[5];
+                        if (card_name === "CardbackRotated") {
+                            newPlanetsArray.push("false");
+                        } else {
+                            had_in_play_planet = "true";
+                            newPlanetsArray.push("true");
+                        }
+                        var container_id = "div-PLANETS-" + string_id;
+                        string_id = "PLANETS/" + string_id;
+                        card_name = card_name.split(' ').join('_');
+                        var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/PlanetImages/" + card_name + ".png";
+                        var element =  document.getElementById(container_id);
+                        if (typeof(element) != 'undefined' && element != null)
+                        {
+                            document.getElementById(container_id).innerHTML = ``;
+                            var full_string = `<div><input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` data-helpertext="` + additional_helper_text + `" onclick="testImageButton(this.id);" class="planet"  onmouseover="changeDefRotateAndHelp(this.src, this.dataset.helpertext)" onmouseout="changeDefOut()">`
+                            if (card_data_split.length >= 2) {
+                                if (card_data_split[1] === "I") {
+                                    full_string += `<img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/PlanetImages/InfestationToken.png" alt="bugged" class="infestation-token"></img>`;
+                                }
+                            }
+                            if (card_data_split.length >= 3) {
+                                if (card_data_split[2] !== "") {
+                                    full_string += `<img src="/static/images/aiming_reticle_` + card_data_split[2] + `.png" alt="bugged" class="large-aiming-reticle"></img>`;
+                                }
+                            }
+                            full_string += `<div class="attachments-planet-1">`;
+                            var attachments_p1 = card_data_split[3];
+                            if (attachments_p1 !== "") {
+                                attachments_p1_data = attachments_p1.split("_")
+                                for (var j = 0; j < attachments_p1_data.length; j++) {
+                                    var attachment_string_id = (j).toString();
+                                    var attachment_data_split = attachments_p1_data[j].split(">");
+                                    var attachment_name = attachment_data_split[0];
+                                    var attachment_ready = attachment_data_split[1];
+                                    var attachment_class = "Planet-Attachment-Card";
+                                    attachment_string_id = "ATTACHMENT/PLANETS/1/" + (i-2).toString() + "/" + attachment_string_id;
+                                    var attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name.split(' ').join('_') + ".png";
+                                    var attachment_style = " style='";
+                                    if (attachment_ready === "E") {
+                                        attachment_class = "Exhausted-Planet-Attachment-Card";
+                                        attachment_style += "transform:rotate(90deg); ";
+                                    }
+                                    attachment_style += "margin-left:";
+                                    attachment_style += (8.4 - (attachments_p1_data.length - j)).toString();
+                                    attachment_style += "vw; '";
+                                    full_string += `<input type="image" src=` + attachment_route_text + ` alt=` + attachment_route_text + ` id=` + attachment_string_id + attachment_style + ` onclick="testImageButton(this.id);" class=` + attachment_class + ` onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`
+                                }
+                            }
+                            full_string += `</div><div class="attachments-planet-2">`;
+                            var attachments_p2 = card_data_split[4];
+                            if (attachments_p2 !== "") {
+                                attachments_p2_data = attachments_p2.split("_")
+                                for (var j = 0; j < attachments_p2_data.length; j++) {
+                                    var attachment_string_id = (j).toString();
+                                    var attachment_data_split = attachments_p2_data[j].split(">");
+                                    var attachment_name = attachment_data_split[0];
+                                    var attachment_ready = attachment_data_split[1];
+                                    var attachment_class = "Planet-Attachment-Card";
+                                    attachment_string_id = "ATTACHMENT/PLANETS/2/" + (i-2).toString() + "/" + attachment_string_id;
+                                    var attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name.split(' ').join('_') + ".png";
+                                    var attachment_style = " style='";
+                                    if (attachment_ready === "E") {
+                                        attachment_class = "Exhausted-Planet-Attachment-Card";
+                                        attachment_style += "transform:rotate(90deg); ";
+                                    }
+                                    attachment_style += "margin-left:";
+                                    attachment_style += (8.4 - (attachments_p2_data.length - j)).toString();
+                                    attachment_style += "vw; '";
+                                    full_string += `<input type="image" src=` + attachment_route_text + ` alt=` + attachment_route_text + ` id=` + attachment_string_id + attachment_style + ` onclick="testImageButton(this.id);" class=` + attachment_class + ` onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`
+                                }
+                            }
+                            full_string += `</div></div>`;
+                            document.getElementById(container_id).innerHTML = full_string;
+                            el = document.getElementById(string_id);
+                            el.addEventListener('contextmenu', e => showContextMenu(e, string_id));
+                        }
+                    }
+                    var planetsChanged = "false";
+                    for (var i = 0; i < inPlayPlanets.length; i++) {
+                        if (inPlayPlanets[i] != newPlanetsArray[i]) {
+                            planetsChanged = "true";
+                        }
+                    }
+                    if (firstPlanetMessage === "true")
+                    {
+                        firstPlanetMessage = "false";
+                        planetsChanged = "true";
+                    }
+                    if (planetsChanged === "true") {
+                        console.log("trying to change planets");
+                        var new_grid_template_areas = `
+                        "play20 play21 play22 play23 play24 play25 play26"
+                        "planet0 planet1 planet2 planet3 planet4 planet5 planet6"
+                        "play10 play11 play12 play13 play14 play15 play16"`;
+                        var encountered_in_play_planet = "false";
+                        var first_pos_in_play = -1;
+                        for (var i = 0; i < newPlanetsArray.length; i++) {
+                            if (newPlanetsArray[0] === "true") {
+                                document.getElementById("player-1-cards-planet-" + (i).toString()).style.display = "grid";
+                                document.getElementById("player-2-cards-planet-" + (i).toString()).style.display = "grid";
+                                document.getElementById("div-PLANETS-" + (i).toString()).style.display = "block";
+                            }
+                            if (newPlanetsArray[i] === "true") {
+                                encountered_in_play_planet = "true";
+                                if (first_pos_in_play === -1) {
+                                    first_pos_in_play = i;
+                                }
+                            } else {
+                                if (encountered_in_play_planet === "false") {
+                                    if (i !== 6) {
+                                        var element = document.getElementById("div-PLANETS-" + (i).toString());
+                                        if (typeof(element) != 'undefined' && element != null)
+                                        {
+                                            document.getElementById("player-1-cards-planet-" + (i).toString()).style.display = "none";
+                                            document.getElementById("player-2-cards-planet-" + (i).toString()).style.display = "none";
+                                            document.getElementById("div-PLANETS-" + (i).toString()).style.display = "none";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        inPlayPlanets = newPlanetsArray;
+                        if (stored_focused_planet !== -1) {
+                            if (inPlayPlanets[stored_focused_planet] === "false") {
+                                stored_focused_planet = -1;
+                            }
+                        }
+                        var forced_width = "0vw";
+                        if (stored_focused_planet !== -1) {
+                            var num_excess_planets = 0;
+                            var first_pos_in_play = -1;
+                            for (var i = 0; i < inPlayPlanets.length; i++) {
+                                if (inPlayPlanets[i] === "true") {
+                                    if (first_pos_in_play === -1) {
+                                        first_pos_in_play = i;
+                                    }
+                                }
+                            }
+                            num_excess_planets = first_pos_in_play;
+                            var width_excess_planets = 10;
+                            var available_width = width_excess_planets * num_excess_planets;
+                            var forced_width = available_width.toString() + "vw";
+                        }
+                        setPlanetAppearances(first_pos_in_play, forced_width, stored_focused_planet);
+                    }
+                } else if (split_data[1] === "INFO_BOX") {
+                    document.getElementById('info-box').innerHTML = ``;
+                    var color = "red";
+                    if (split_data[2] === "{{ user.username }}") {
+                        color = "green";
+                    }
+                    for (var i = 3; i < split_data.length; i++) {
+                        if (split_data[i].length > 0) {
+                            var full_string = `<p class="info-box-sub" style="color:` + color + `;">` + split_data[i] + `</p>`
+                            document.getElementById("info-box").innerHTML += full_string;
+                        }
+                    }
+                    console.log("Extra");
+                    console.log(data.extra);
+                    console.log(data)
+                    var extra_data = "Hint: " + data.extra;
+                    if (color === "red") {
+                        extra_data = "Hint: Opponent is acting"
+                    }
+                    var hint_string = `<p class="info-box-sub" style="color: MidnightBlue;">` + extra_data + `</p>`;
+                    document.getElementById("info-box").innerHTML += hint_string;
+                } else if (split_data[1] === "VICTORY_DISPLAY") {
+                    var target_victory_display_id = "victory-display-player-" + split_data[2];
+                    document.getElementById(target_victory_display_id).innerHTML = ``;
+                    for (var i = 3; i < split_data.length; i++) {
+                        var card_name = split_data[i];
+                        let string_id = (i-3).toString();
+                        string_id = "VICTORY_DISPLAY/" + split_data[2] + "/" + string_id;
+                        card_name = card_name.split(' ').join('_');
+                        var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/PlanetImages/" + card_name + ".png";
+                        var display_class = "planet-in-victory-display-" + split_data[2];
+                        var full_string = `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` onclick="testImageButton(this.id);" class=` + display_class + ` onmouseover="changeDefRotate(this.src)" onmouseout="changeDefOut()">`;
+                        document.getElementById(target_victory_display_id).innerHTML += full_string;
+                    }
+                } else if (split_data[1] === "DECK") {
+                    var target_deck_id = "current-deck-player-" + split_data[2];
+                    var card_name = split_data[3].split(' ').join('_')
+                    var card_count = split_data[4];
+                    var extra_data = data.extra.split("|");
+                    var data_orikan_one = extra_data[0].split("/")
+                    var data_orikan_two = extra_data[1].split("/")
+                    var orikan_card_name = "";
+                    console.log(extra_data)
+                    if (data_orikan_one[0] === "{{ user.username }}") {
+                        orikan_card_name = data_orikan_one[1];
+                    } 
+                    if (data_orikan_two[0] === "{{ user.username }}") {
+                        orikan_card_name = data_orikan_two[1];
+                    }
+                    orikan_card_name = orikan_card_name.replaceAll(" ", "_")
+                    if (orikan_card_name === "") {
+                        orikan_card_name = "Cardback";
+                    }
+                    if (orikan_card_name === "Cardback") {
+                        orikan_card_name = replaceCardback(orikan_card_name, split_data[2])
+                    }
+                    if (card_name === "Cardback") {
+                        document.getElementById(target_deck_id).innerHTML =
+                        `<img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/` + replaceCardback(card_name, split_data[2]) + `.png"
+                        alt="didnt work" data-orikan="` + orikan_card_name + `" id="deck-p` + split_data[2] + `" data-cardcount=` + card_count + ` class="Card" onmouseover="changeDefDeck(this.src, this.dataset.cardcount, this.id, this.dataset.orikan)" onmouseout="changeDefDeckOut(this.id)"><div id="count-deck-p` + split_data[2] + `"><p>10</p></div>`;
+                    } else {
+                        document.getElementById(target_deck_id).innerHTML =
+                        `<img src="https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/` + card_name + `.png"
+                        alt="didnt work" data-orikan="` + card_name + `" id="deck-p` + split_data[2] + `" data-cardcount=` + card_count + ` class="Card" onmouseover="changeDefDeck(this.src, this.dataset.cardcount, this.id, this.dataset.orikan)" onmouseout="changeDefDeckOut(this.id)"><div id="count-deck-p` + split_data[2] + `"><p>10</p></div>`;
+                    }
+                } else if (split_data[1] === "DISCARD") {
+                    var target_discard_pile_id = "current-discard-player-" + split_data[2];
+                    document.getElementById(target_discard_pile_id).innerHTML = ``;
+                    var target_expanded_discard = "expanded-discard-" + split_data[2] + "-settings";
+                    document.getElementById(target_expanded_discard).innerHTML = ``;
+                    if (split_data.length >= 4) {
+                        for (var i = 3; i < split_data.length; i++) {
+                            var card_data_split = split_data[i].split("|");
+                            var card_name = card_data_split[0];
+                            let string_id = (i-3).toString();
+                            string_id = "IN_DISCARD/" + split_data[2] + "/" + string_id;
+                            card_name = card_name.split(' ').join('_');
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                            var full_string = `<div class="Card-div">`;
+                            full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="Card" onmouseover="changeDef(this.src)" onclick="testImageButton(this.id);" onmouseout="changeDefOut()">`;
+                            if (card_data_split[1] !== "") {
+                                full_string += `<img src="/static/images/aiming_reticle_` + card_data_split[1] + `.png" alt="bugged" class="aiming-reticle"></img>`;
+                            }
+                            full_string += `</div>`;
+                            document.getElementById(target_expanded_discard).insertAdjacentHTML("beforeend", full_string);
+                            el = document.getElementById(string_id);
+                            el.addEventListener('contextmenu', e => showContextMenu(e, string_id))
+                        }
+                        var card_name = split_data[split_data.length - 1].split("|")[0];
+                        let string_id = "DISCARD_PILE/" + split_data[2];
+                        card_name = card_name.split(' ').join('_');
+                        var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                        var full_string = `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="Card" onmouseover="changeDef(this.src)" onclick="showDiscard(this.id);" onmouseout="changeDefOut()">`;
+                        document.getElementById(target_discard_pile_id).innerHTML += full_string;
+                    }
+                } else if (split_data[1] === "REMOVED") {
+                    var target_removed_pile_id = "current-removed-player-" + split_data[2];
+                    document.getElementById(target_removed_pile_id).innerHTML = ``;
+                    var target_expanded_removed = "expanded-removed-" + split_data[2] + "-settings";
+                    document.getElementById(target_expanded_removed).innerHTML = ``;
+                    if (split_data.length >= 5) {
+                        target_user = split_data[3];
+                        for (var i = 4; i < split_data.length; i++) {
+                            var card_data_split = split_data[i].split("|");
+                            var card_name = card_data_split[0];
+                            var hidden = card_data_split[1];
+                            let string_id = (i-4).toString();
+                            var enlarge_card_formula = ` onmouseover="changeDef(this.src)"`;
+                            string_id = "REMOVED/" + split_data[2] + "/" + string_id;
+                            card_name = card_name.split(' ').join('_');
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                            var enlarge_card_formula = ` onmouseover="changeDef(this.src)"`;
+                            if (hidden == "H") {
+                                route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + replaceCardback(card_name, split_data[3]) + ".png";
+                                if (target_user === "{{ user.username }}") {
+                                    enlarge_card_formula = ` data-deepstruck=` + card_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`
+                                }
+                            }
+                            var full_string = `<div class="Card-div">`;
+                            full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="Card"` + enlarge_card_formula + ` onclick="testImageButton(this.id);" onmouseout="changeDefOut()">`;
+                            full_string += `</div>`;
+                            document.getElementById(target_expanded_removed).insertAdjacentHTML("beforeend", full_string);
+                            el = document.getElementById(string_id);
+                            el.addEventListener('contextmenu', e => showContextMenu(e, string_id))
+                        }
+                        var card_name = split_data[split_data.length - 1].split("|")[0];
+                        var hidden = split_data[split_data.length - 1].split("|")[1];
+                        let string_id = "REMOVED_PILE/" + split_data[2];
+                        card_name = card_name.split(' ').join('_');
+                        var enlarge_card_formula = ` onmouseover="changeDef(this.src)"`;
+                        var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                        if (hidden == "H") {
+                            route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + replaceCardback(card_name, split_data[3]) + ".png";
+                            if (target_user === "{{ user.username }}") {
+                                enlarge_card_formula = ` data-deepstruck=` + card_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`
+                            }
+                        }
+                        var full_string = `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="Card"` + enlarge_card_formula + ` onclick="showDiscard(this.id);" onmouseout="changeDefOut()">`;
+                        document.getElementById(target_removed_pile_id).innerHTML += full_string;
+                    }
+                } else if (split_data[1] === "RESOURCES") {
+                    if (split_data[2] === "1") {
+                        document.getElementById('resources-player-1').innerHTML = `<h1 style="color: #ffff00">` + split_data[3] + `</h1>`;
+                    } else if (split_data[2] === "2") {
+                        document.getElementById('resources-player-2').innerHTML = `<h1 style="color: #ffff00">` + split_data[3] + `</h1>`;
+                    }
+                } else if (split_data[1] === "IN_PLAY") {
+                    renderInPlay(data);
+                } else if (split_data[1] === "HQ") {
+                    renderHQ(data);
+                } else if (split_data[1] === "CHOICE") {
+                    var full_string = `<div id="choices-container"><div id="header-choices-container">`;
+                    if (split_data[2] === "{{ user.username }}") {
+                        full_string = full_string + split_data[3];
+                    } else {
+                        full_string = full_string + `Choice Hidden`;
+                    }
+                    full_string = full_string + `</div>`;
+                    console.log(split_data)
+                    if (split_data[2] === "{{ user.username }}") {
+                        for (var i = 4; i < split_data.length; i++) {
+                            var choice_data = split_data[i].split("|");
+                            if (choice_data.length === 2) {
+                                if (choice_data[1] === "N") {
+                                    full_string += `<input id="CHOICE/` + (i-4).toString() + `" class="choice" type="button" value="` + choice_data[0] + `" onclick="testImageButton(this.id);"><br>`
+                                } else if (choice_data[1] === "P") {
+                                    var card_name = choice_data[0];
+                                    let string_id = (i-4).toString();
+                                    string_id = "CHOICE/" + string_id;
+                                    card_name = card_name.split(' ').join('_');
+                                    var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/PlanetImages/" + card_name + ".png";
+                                    full_string += `<input id="CHOICE/` + (i-4).toString() + `" class="choice" data-cardsrc="` + route_text + `" type="button" value="` + choice_data[0] + `" onclick="testImageButton(this.id);" onmouseover="changeDefRotate(this.dataset.cardsrc)"><br>`
+                                } else {
+                                    var card_name = choice_data[0];
+                                    let string_id = (i-4).toString();
+                                    string_id = "CHOICE/" + string_id;
+                                    card_name = card_name.split(' ').join('_');
+                                    var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                                    full_string += `<input id="CHOICE/` + (i-4).toString() + `" class="choice" data-cardsrc="` + route_text + `" type="button" value="` + choice_data[0] + `" onclick="testImageButton(this.id);" onmouseover="changeDef(this.dataset.cardsrc)"><br>`
+                                }
+                            } else {
+                                full_string += `<input id="CHOICE/` + (i-4).toString() + `" type="button" value="` + choice_data[0] + `" onclick="testImageButton(this.id);"><br>`
+                            }
+                        }
+                    }
+                    full_string += `</div>`;
+                    document.getElementById("search-collapse").innerHTML = full_string;
+                    document.getElementById("search-collapse").style.maxWidth = `10vw`;
+                } else if (split_data[1] === "SOUND") {
+                    console.log("trying to play sound")
+                    var soundUrl = "/static/sounds/" + split_data[2] + ".wav";
+                    playSound(soundUrl);
+                } else if (split_data[1] === "MISTARGET") {
+                    if (split_data[2] === "{{ user.username }}") {
+                        const mistarget_main_info = split_data[3];
+                        const mistarget_add_info = split_data[4];
+                        console.log("Mistarget: ", mistarget_add_info)
+                        var mistarget_element = document.getElementById("mistarget-info");
+                        mistarget_element.innerHTML = `<p style="color:red">` + mistarget_main_info + `</p><p style="color: yellow">` + mistarget_add_info + `</p>`;
+                        mistarget_element.style["display"] = "block";
+                        makeMistargetAppearAndSlide();
+                        setTimeout(makeMistargetDisappearAndSlide, 5000);
+                    }
+                } else if (split_data[1] === "INITIATIVE") {
+                    var e_1 = document.getElementById("initiative-player-1");
+                    var e_2 = document.getElementById("initiative-player-2");
+                    if (split_data[2] === "1") {
+                        e_1.style.display = "block";
+                        e_2.style.display = "none";
+                    } else {
+                        e_2.style.display = "block";
+                        e_1.style.display = "none";
+                    }
+                } else if (split_data[1] === "VICTORY_MESSAGE") {
+                    displayVictoryMessage(split_data[2], split_data[3]);
+                } else if (split_data[1] === "SEARCH") {
+                    var full_string = `<div id="choices-container"><div id="header-choices-container">` + split_data[3] + `</div>`;
+                    if (split_data[2] === "{{ user.username }}") {
+                        for (var i = 4; i < split_data.length; i++) {
+                            var card_name = split_data[i];
+                            let string_id = (i-4).toString();
+                            string_id = "SEARCH/" + string_id;
+                            card_name = card_name.split(' ').join('_');
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                            full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` onclick="testImageButton(this.id);" class="Card" onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`;
+                        }
+                    } else {
+                        for (var i = 4; i < split_data.length; i++) {
+                            let string_id = (i-4).toString();
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/Cardback.png";
+                            full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` onclick="testImageButton(this.id);" class="Card" onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`
+                        }
+                    }
+                    full_string += `</div>`;
+                    document.getElementById("search-collapse").innerHTML = full_string;
+                    if (split_data[3] === "Nothing here") {
+                        document.getElementById("search-collapse").style.maxWidth = `10vw`;
+                    } else {
+                        document.getElementById("search-collapse").style.maxWidth = `25vw`;
+                    }
+                } else if (split_data[1] === "HAND") {
+                    var target_id = 'current-hand-player-' + split_data[2];
+                    document.getElementById(target_id).innerHTML = ``;
+                    var current_card_count = `<legend>CARDS P` + split_data[2] + `: ` + (split_data.length-4).toString() + ` CARDS</legend>`;
+                    document.getElementById(target_id).innerHTML = current_card_count;
+                    var own_player_number = split_data[2];
+                    if (split_data[3] === "{{ user.username }}") {
+                        draggableHand = [];
+                        num_cards_in_hand = 0;
+                        for (var i = 4; i < split_data.length; i++) {
+                            var card_data_split = split_data[i].split("|");
+                            var card_name = card_data_split[0];
+                            var card_class = "Card";
+                            var div_class = "Card-div hand-card";
+                            if (i == 4) {
+                                div_class = div_class + " first-hand-card";
+                            }
+                            if (card_data_split[2] !== "") {
+                                if (card_data_split[2] === "playable") {
+                                    card_class = card_class + " playable-hand-card";
+                                } else if (card_data_split[2] === "unplayable") {
+                                    card_class = card_class + " unplayable-hand-card";
+                                }
+                            } else {
+                                card_class = card_class + " generic-blue-border";
+                            }
+                            let string_id = (i-4).toString();
+                            string_id = "HAND/" + split_data[2] + "/" + string_id;
+                            card_name = card_name.split(' ').join('_');
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                            var full_string = `<div class="` + div_class + `"><input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="` + card_class + `" onmouseover="changeDef(this.src)" onmouseout="changeDefOut()">`;
+                            if (card_data_split[1] === "") {
+                                full_string += `</div>`
+                            } else {
+                                full_string += `<img src="/static/images/aiming_reticle_` + card_data_split[1] + `.png" alt="bugged" class="aiming-reticle"></img></div>`;
+                            }
+                            document.getElementById(target_id).insertAdjacentHTML("beforeend", full_string);
+
+                            element = document.getElementById(string_id);
+                            draggableHand.push(element);
+                            element.addEventListener('contextmenu', e => showContextMenu(e, string_id))
+                            num_cards_in_hand = num_cards_in_hand + 1;
+                        }
+                        if (split_data.length > 5) {
+                            var first_id = "HAND/" + split_data[2] + "/0";
+                            var second_id = "HAND/" + split_data[2] + "/1";
+                            var first_card_left = parseInt(document.getElementById(first_id).getBoundingClientRect().left);
+                            var second_card_left = parseInt(document.getElementById(second_id).getBoundingClientRect().left);
+                            dist_between_two_hand_cards = second_card_left - first_card_left;
+                        }
+                        document.getElementById(target_id).style.setProperty('--count', Math.max(split_data.length - 4, 2))
+                        console.log("hand eventer")
+                        updateDraggableHand();
+                    } else {
+                        document.getElementById(target_id).style.setProperty('--count', Math.max(split_data.length - 4, 2))
+                        for (var i = 4; i < split_data.length; i++) {
+                            var card_data_split = split_data[i].split("|");
+                            var card_name = card_data_split[0];
+                            var card_class = "Card";
+                            var div_class = "Card-div hand-card";
+                            if (i == 4) {
+                                div_class = div_class + " first-hand-card";
+                            }
+                            card_class = card_class + " generic-blue-border";
+                            let string_id = (i-4).toString();
+                            string_id = "HAND/" + split_data[2] + "/" + string_id;
+                            var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + replaceCardback("Cardback", split_data[2]) + ".png";
+                            var full_string = `<div class="` + div_class + `"><input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + ` class="` + card_class + `" onmouseover="changeDef(this.src)" onmouseout="changeDefOut()"></div>`;
+                            document.getElementById(target_id).insertAdjacentHTML("beforeend", full_string);
+                        }
+                        document.getElementById(target_id).style.setProperty('--count', Math.max(split_data.length - 4, 2))
+                    }
+                } else if (split_data[1] === "SET_BOX_LOCATIONS") {
+                    console.log("setting box locations");
+                    if (split_data[2] === "{{ user.username }}") {
+                        var box_choice_h = split_data[3];
+                        var box_choice_v = split_data[4];
+                        var box_info_h = split_data[5];
+                        var box_info_v = split_data[6];
+
+                        if (box_choice_h !== "-1" && box_choice_v !== "-1") {
+                            var box_choice = document.getElementById("search-collapse");
+
+                            box_choice.style.left = box_choice_h + `px`;
+                            box_choice.style.top = box_choice_v + `px`;
+                        }
+
+                        if (box_info_h !== "-1" && box_info_v !== "-1") {
+                            var box_info = document.getElementById("info-box");
+
+                            box_info.style.left = box_info_h + `px`;
+                            box_info.style.top = box_info_v + `px`;
+                        }
+                    }
+                }
+            } else if (split_data[1] === "AUTOMATED_DATA" || split_data[1] === "MISC_AUTOMATED_DATA") {
+
+            } else {
+                var text = data.message;
+                var split_text = data.message.split(":");
+                var new_img = `
+                <img class="avatar-chat" src="/media/` + split_text[0] + `.jpg" onerror="this.onerror=null; this.src='/static/images/defaultprofile.jpg'">
+                `;
+                if (split_text[0] === "server") {
+                    new_img = `
+                    <img class="avatar-chat" src="/static/images/server.jpg" onerror="this.onerror=null; this.src='/static/images/defaultprofile.jpg'">
+                    `;
+                }
+                document.querySelector('#chat-log').innerHTML += (new_img + data.message + '<br>');
+            }
+            var textarea = document.getElementById('chat-log');
+            textarea.scrollTop = textarea.scrollHeight;
+        };
+
+        gameSocket.onclose = function(e) {
+            console.error('Chat socket closed unexpectedly');
+            document.querySelector('#chat-log').innerHTML += (`<b style="color: red">WARNING: YOU WERE DISCONNECTED!</b>`);
+            var textarea = document.getElementById('chat-log');
+            textarea.scrollTop = textarea.scrollHeight;
+        };
+
+        document.querySelector('#chat-message-input').focus();
+        document.querySelector('#chat-message-input').onkeyup = function(e) {
+            if (e.key === 'Enter') {  // enter, return
+                document.querySelector('#chat-message-submit').click();
+            }
+        };
+
+        document.querySelector('#chat-message-submit').onclick = function(e) {
+            const messageInputDom = document.querySelector('#chat-message-input');
+            const message = messageInputDom.value;
+            gameSocket.send(JSON.stringify({
+                'message': 'CHAT_MESSAGE/' + message
+            }));
+            messageInputDom.value = '';
+        };
+
+        document.onclick = hideMenu;
+
+        function contextMenuUsage(value) {
+            message_to_send = "CONTEXT_MENU/" + value + "/" + active_string_id;
+            gameSocket.send(JSON.stringify({
+                'message': message_to_send
+            }));
+        }
+
+        function hideMenu() {
+            document.getElementById("contextMenu").style.display = "none"
+        }
+
+        function getNumberPlanetsRemoved() {
+            var planetCount = 0;
+            for (var i = 0; i < inPlayPlanets.length; i++) {
+                if (inPlayPlanets[i] === "false") {
+                    planetCount += 1
+                } else {
+                    return planetCount
+                }
+            }
+            return planetCount
+        }
+
+        function unfocusPlanets() {
+            var first_pos_in_play = -1;
+            for (var i = 0; i < inPlayPlanets.length; i++) {
+                if (inPlayPlanets[i] === "true") {
+                    if (first_pos_in_play === -1) {
+                        first_pos_in_play = i;
+                    }
+                }
+            }
+            setPlanetAppearances(first_pos_in_play, "0vw", -1);
+        }
+
+        function focusPlanet(planet_pos) {
+            var num_excess_planets = 0;
+            var first_pos_in_play = -1;
+            for (var i = 0; i < inPlayPlanets.length; i++) {
+                if (inPlayPlanets[i] === "true") {
+                    if (first_pos_in_play === -1) {
+                        first_pos_in_play = i;
+                    }
+                }
+            }
+            num_excess_planets = first_pos_in_play;
+            var width_excess_planets = 10;
+            var available_width = width_excess_planets * (num_excess_planets + 1);
+            var forced_width_string = available_width.toString() + "vw";
+            setPlanetAppearances(first_pos_in_play, forced_width_string, planet_pos);
+        }
+
+        function showContextMenu(e, string_id) {
+            e.preventDefault();
+            var contextMenu = document.getElementById("contextMenu");
+            var maxDiff = 200;
+            active_string_id = string_id;
+            if (active_string_id.includes("HAND")) {
+                maxDiff = 100;
+                contextMenu.innerHTML = `<ul id="contextOptions">
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Discard"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Return"></li>
+                </ul>`
+            } else if (active_string_id.includes("IN_DISCARD")) {
+                maxDiff = 100;
+                contextMenu.innerHTML = `<ul id="contextOptions">
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Remove"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Return"></li>
+                </ul>`
+            } else if (active_string_id.includes("REMOVED")) {
+                maxDiff = 100;
+                contextMenu.innerHTML = `<ul id="contextOptions">
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Remove"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Return"></li>
+                </ul>`
+            } else if (active_string_id.includes("PLANETS")) {
+                var planet_pos = parseInt(active_string_id.charAt(active_string_id.length - 1));
+                if (planet_pos === stored_focused_planet) {
+                    contextMenu.innerHTML = `<ul id="contextOptions">
+                        <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Infest"></li>
+                        <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Clear Infestation"></li>
+                        <li class="contextMenuOption"><input onclick="unfocusPlanets()" class=contextMenuButton type="button" value="Unfocus Planet"></li>
+                    </ul>`
+                } else {
+                    contextMenu.innerHTML = `<ul id="contextOptions">
+                        <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Infest"></li>
+                        <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Clear Infestation"></li>
+                        <li class="contextMenuOption"><input onclick="focusPlanet(` + planet_pos + `)" class=contextMenuButton type="button" value="Focus Planet"></li>
+                    </ul>`
+                }
+            } else {
+                contextMenu.innerHTML = `<ul id="contextOptions">
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Ready"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Exhaust"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Deal 1 Damage"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Remove 1 Damage"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Return"></li>
+                    <li class="contextMenuOption"><input onclick="contextMenuUsage(this.value)" class="contextMenuButton" type="button" value="Destroy"></li>
+                </ul>`
+            }
+            contextMenu.style.left = mouse_x + 'px';
+            var pos_y = mouse_y;
+            if (pos_y > window.screen.availHeight * (3 / 5)) {
+                pos_y = pos_y - maxDiff;
+            }
+            contextMenu.style.top = pos_y + 'px';
+            contextMenu.style.display = "Block";
+        }
+
+        function changeHelperSize() {
+            helperCard = document.getElementById("LargeHelperCard");
+            if (helper_is_large === "F") {
+                helperCard.style.width = "44.2vh";
+                helperCard.style.height = "60vh";
+                helper_is_large = "T";
+                current_helper_width = "44.2vh";
+                current_helper_height = "60vh";
+            } else {
+                helperCard.style.width = "min(15vw, 22.1vh)";
+                helperCard.style.height = "30vh";
+                helper_is_large = "F";
+                current_helper_width = "min(15vw, 22.1vh)";
+                current_helper_height = "30vh";
+            }
+        }
+
+        function testImageButton(button_id) {
+            var evt = window.event;
+            if (evt.button === 0) {
+                gameSocket.send(JSON.stringify({
+                    'message': 'BUTTON PRESSED/' + button_id
+                }));
+            }
+        };
+
+        const dragElements = document.querySelectorAll(".draggable");
+
+        function onMouseDrag(event, element) {
+            let leftValue = parseInt(window.getComputedStyle(element).left);
+            let topValue = parseInt(window.getComputedStyle(element).top);
+
+            var newLeftValue = `${leftValue + event.movementX}`;
+            var newTopValue = `${topValue + event.movementY}`;
+
+            element.style.left = newLeftValue + `px`;
+            element.style.top = newTopValue + `px`;
+
+            if (element.id === "info-box") {
+                gameSocket.send(JSON.stringify({
+                    'message': 'UPDATE_INFO_BOX_LOCATION/' + newLeftValue + '/' + newTopValue
+                }));
+            } else if (element.id === "search-collapse") {
+                gameSocket.send(JSON.stringify({
+                    'message': 'UPDATE_CHOICE_BOX_LOCATION/' + newLeftValue + '/' + newTopValue
+                }));
+            }
+        }
+
+        function onMouseDragHand(event, element) {
+            let leftValue = parseInt(window.getComputedStyle(element).left);
+
+            var newLeftValue = `${leftValue + event.movementX}`;
+
+            element.style.left = newLeftValue + `px`;
+        }
+
+        function onMouseStopDrag(event, element, onMoveHand) {
+            document.removeEventListener("mousemove", onMoveHand);
+            new_hand_pos_x = parseInt(window.getComputedStyle(element).left);
+            var movement_hand = new_hand_pos_x - last_initial_hand_pos_x
+            if (Math.abs(movement_hand) > 30) {
+                var target_hand_id = 'current-hand-player-' + own_player_number;
+                var hand = document.getElementById(target_hand_id);
+                handChildren = hand.querySelectorAll(".hand-card");
+                var replaced_card_id = "-1";
+                num_cards_moved = 0;
+                if (dist_between_two_hand_cards > 0) {
+                    num_cards_moved = Math.round(movement_hand / dist_between_two_hand_cards);
+                    replaced_card_id = (parseInt(last_moved_hand_id) + num_cards_moved).toString()
+                }
+                console.log(num_cards_moved);
+                console.log(replaced_card_id);
+                console.log(last_moved_hand_id);
+                if (num_cards_moved === 0) {
+                    element.style.left = last_initial_hand_pos_x + `px`;
+                } else if (parseInt(replaced_card_id) > num_cards_in_hand - 1) {
+                    element.style.left = last_initial_hand_pos_x + `px`;
+                } else if (replaced_card_id !== "-1") {
+                    if (last_moved_hand_id !== "-1") {
+                        gameSocket.send(JSON.stringify({
+                            'message': 'REARRANGE_HAND/' + last_moved_hand_id + '/' + replaced_card_id
+                        }));
+                    }
+                }
+            } else {
+                element.style.left = last_initial_hand_pos_x + `px`;
+                testImageButton(element.id);
+            }
+        }
+
+        function updateDraggableHand() {
+            draggableHand.forEach((element, index) => {
+                console.log(index, element.id, element === draggableHand[0]);
+            });
+            draggableHand.forEach((element) => {
+                console.log(element.id);
+                element.addEventListener("mousedown", (e) => {
+                    last_initial_hand_pos_x = parseInt(window.getComputedStyle(element).left);
+                    last_moved_hand_id = element.id.split('/')[2];
+                    const onMoveHand = (event) => onMouseDragHand(event, element);
+                    document.addEventListener("mousemove", onMoveHand);
+                    document.addEventListener("mouseup", () => {
+                        onMouseStopDrag(event, element, onMoveHand);
+                    }, { once: true });
+                });
+            });
+        }
+
+        dragElements.forEach((element) => {
+            element.addEventListener("mousedown", (e) => {
+                const onMove = (event) => onMouseDrag(event, element);
+
+                document.addEventListener("mousemove", onMove);
+                document.addEventListener("mouseup", () => {
+                    document.removeEventListener("mousemove", onMove);
+                }, { once: true });
+            });
+        });
+
+        function clearMistarget() {
+            var mistarget_element = document.getElementById("mistarget-info");
+            mistarget_element.innerHTML = `<p style="color:red"></p><p style="color: yellow"></p>`;
+            mistarget_element.style["display"] = "none";
+        }
+
+        function changeDefDeepstrike(image_src) {
+            document.getElementById("LargeHelperCard").src=image_src;
+            hover_container = document.getElementById("hover-container");
+            hover_container.style.display = "block";
+            adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+            adjacent_helper_card.src=og_image_src;
+        }
+
+        function makeMistargetDisappearAndSlide() {
+            var elem = document.getElementById("mistarget-info");
+            var pos = 5;
+            var id = null;
+            clearInterval(id);
+            id = setInterval(frame, 1);
+            function frame() {
+                if (pos <= -10) {
+                    clearInterval(id);
+                    clearMistarget();
+                } else {
+                    pos = pos - 1;
+                    elem.style.top = pos + 'vh';
+                }
+            }
+        }
+
+        function makeMistargetAppearAndSlide() {
+            var elem = document.getElementById("mistarget-info");
+            var pos = -10;
+            var id = null;
+            clearInterval(id);
+            id = setInterval(frame, 1);
+            function frame() {
+                if (pos >= 5) {
+                    clearInterval(id);
+                } else {
+                    pos = pos + 1;
+                    elem.style.top = pos + 'vh';
+                }
+            }
+        }
+
+        function renderInPlay(data) {
+            var extra_data = data.extra;
+            var target_number = extra_data["Number"];
+            var target_user = extra_data["Name"];
+            var planet_num = extra_data["Planet"];
+            var in_play_data = extra_data["IN_PLAY"];
+            var target_planet_id = "player-" + target_number + "-cards-planet-" + planet_num;
+            var element = document.getElementById(target_planet_id);
+            if (typeof(element) != 'undefined' && element != null)
+            {
+                document.getElementById(target_planet_id).innerHTML = ``;
+                var i = 0;
+                for (var card_data in in_play_data) {
+                    card_data = in_play_data[i];
+                    var card_name = card_data["Name"];
+                    card_name = card_name.split(' ').join('_');
+                    var is_ready = card_data["Ready"];
+                    var damage = card_data["Damage"].toString();
+                    if (parseInt(damage) > 9) {
+                        damage = "9+";
+                    }
+                    var faith = card_data["Faith"].toString();
+                    if (parseInt(faith) > 6) {
+                        faith = "6+";
+                    }
+                    var hale = card_data["Hale"];
+                    var border_type = card_data["Border"];
+                    var additional_helper_text = card_data["Info"];
+                    var target = card_data["Target"];
+                    var deepstrike = card_data["Deepstrike"];
+                    var attachments = card_data["Attachments"];
+                    var enlarge_card_formula = ` data-helpertext="` + additional_helper_text + `" onmouseover="changeDefAndHelp(this.src, this.dataset.helpertext)" onmouseleave="changeDefOut()"`;
+                    if (deepstrike === true) {
+                        if (target_user === "{{ user.username }}") {
+                            enlarge_card_formula = ` data-deepstruck=` + card_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`;
+                        }
+                        card_name = replaceCardback("Cardback", target_number);
+                    }
+                    let string_id = (i).toString();
+                    var card_class = "card-face";
+                    string_id = "IN_PLAY/" + target_number + "/" + planet_num + "/" + string_id;
+                    if (hale === false) {
+                        card_name += "_bloodied";
+                    }
+                    var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                    var style_string = ` style="`;
+                    var j = 0;
+                    for (var attachment_data in attachments) {
+                        j = j + 1;
+                    }
+                    style_string = style_string + `--attachment-count: ` + (j).toString() + `vw; `;
+                    if (tokenNames.includes(card_name))
+                        style_string = style_string + `--card-w: 51px; `;
+                    style_string = style_string + `"`
+                    var full_string = `<div class="Card-div small-sep"` + style_string + `><div class="card-frame">`;
+                    if (is_ready === false) {
+                        full_string = `<div class="Card-div rotated small-sep"` + style_string + `><div class="card-frame">`;
+                    }
+                    if (border_type === "playable") {
+                        card_class = card_class + " generic-playable-card";
+                    } else if (border_type === "unplayable") {
+                        card_class = card_class + " generic-unplayable-card";
+                    } else {
+                        card_class = card_class + " generic-blue-border";
+                    }
+                    j = 0;
+                    for (var attachment_data in attachments) {
+                        attachment_data = attachments[j];
+                        var attachment_string_id = (j).toString();
+                        var attachment_name = attachment_data["Name"].split(' ').join('_');
+                        var attachment_ready = attachment_data["Ready"];
+                        var is_magus = attachment_data["Magus"];
+                        var user_magus = attachment_data["Owner"];
+                        var attachment_class = "Attachment-Card";
+                        var attachment_enlarge_card_formula = ` onmouseover="changeDef(this.src)"`;
+                        if (is_magus === true) {
+                            if (user_magus == "{{ user.username }}") {
+                                attachment_enlarge_card_formula = ` data-deepstruck=` + attachment_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`
+                            }
+                            attachment_name = replaceCardback("Cardback", target_number);
+                        }
+                        attachment_string_id = "ATTACHMENT/" + string_id + "/" + attachment_string_id;
+                        var attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name + ".png";
+                        var attachment_rotation = "";
+                        if (attachment_ready === false) {
+                            attachment_class = "Exhausted-Attachment-Card";
+                            attachment_rotation = " style='transform:rotate(90deg);'"
+                            attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name + ".png";
+                        }
+                        var attachment_style_string = "";
+                        if (attachment_rotation === "") {
+                            attachment_style_string = ` style="margin-left: ` + (j).toString() + `vw"`;
+                        } else {
+                            attachment_style_string = ` style="rotate: 90deg; margin-left: ` + (j).toString() + `vw"`;
+                        }
+                        full_string += `<input type="image" src=` + attachment_route_text + ` alt=` + attachment_route_text + ` id=` + attachment_string_id + attachment_style_string + ` onclick="testImageButton(this.id);" class=` + attachment_class + attachment_enlarge_card_formula + ` onmouseout="changeDefOut()">`
+                        j = j + 1;
+                    }
+                    var style_string = ` style="margin-left: ` + (j).toString() + `vw;"`;
+                    full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + style_string + ` onclick="testImageButton(this.id);" class="` + card_class + `"` + enlarge_card_formula + ` onmouseout="changeDefOut()">`
+                    if (target) {
+                        var style_string_reticle = `style="left: ` + (j).toString() + `vw;"`;
+                        full_string += `<img src="/static/images/aiming_reticle_` + target + `.png" ` + style_string_reticle + ` alt="bugged" class="aiming-reticle-in-play"></img>`;
+                    }
+                    if (additional_helper_text !== "None")
+                    {
+                        full_string += `<img src="/static/images/Info_Icon.png" class="info-icon"></img>`;
+                    }
+                    if (damage !== "0") {
+                        full_string += `<img src="/static/images/damagetokens/` + damage + `_Damage.png" alt="` + damage + `" class="Damage"></img>`;
+                    }
+                    if (faith !== "0") {
+                        full_string += `<img src="/static/images/faithtokens/` + faith + `_faith.png" alt="` + faith + `" class="Faith"></img>`;
+                    }
+                    full_string += `</div></div>`;
+                    document.getElementById(target_planet_id).insertAdjacentHTML("beforeend", full_string);
+                    el = document.getElementById(string_id);
+                    el.addEventListener('contextmenu', e => showContextMenu(e, string_id));
+                    i = i + 1;
+                }
+            }
+        }
+
+        function renderHQ(data) {
+            var extra_data = data.extra;
+            var target_number = extra_data["Number"];
+            var target_user = extra_data["Name"];
+            var hq_data = extra_data["HQ"];
+            console.log("NEW HQ");
+            console.log(hq_data);
+            var target_headquarters = "headquarters-player-" + target_number;
+            document.getElementById(target_headquarters).innerHTML = ``;
+            var i = 0;
+            for (var card_data in hq_data) {
+                card_data = hq_data[i];
+                var card_name = card_data["Name"];
+                card_name = card_name.split(' ').join('_');
+                var is_ready = card_data["Ready"];
+                var is_pledge = card_data["Pledge"];
+                var damage = card_data["Damage"].toString();
+                if (parseInt(damage) > 9) {
+                    damage = "9+";
+                }
+                var faith = card_data["Faith"].toString();
+                if (parseInt(faith) > 6) {
+                    faith = "6+";
+                }
+                var hale = card_data["Hale"];
+                var border_type = card_data["Border"];
+                var additional_helper_text = card_data["Info"];
+                var target = card_data["Target"];
+                var deepstrike = card_data["Deepstrike"];
+                var attachments = card_data["Attachments"];
+                let string_id = (i).toString();
+                var card_class = "card-face";
+                var enlarge_card_formula = ` data-helpertext="` + additional_helper_text + `" onmouseover="changeDefAndHelp(this.src, this.dataset.helpertext)" onmouseleave="changeDefOut()"`;
+                if (deepstrike === true) {
+                    if (target_user === "{{ user.username }}") {
+                        enlarge_card_formula = ` data-deepstruck=` + card_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`;
+                    }
+                    card_name = replaceCardback("Cardback", target_number);
+                }
+                string_id = "HQ/" + target_number + "/" + string_id;
+                if (hale === false) {
+                    card_name += "_bloodied";
+                }
+                var route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + card_name + ".png";
+                var style_string = ` style="`;
+                var j = 0;
+                for (var attachment_data in attachments) {
+                    j = j + 1;
+                }
+                style_string = style_string + `--attachment-count: ` + (j).toString() + `vw; `;
+                if (tokenNames.includes(card_name))
+                    style_string = style_string + `--card-w: 51px; `;
+                style_string = style_string + `"`;
+                var full_string = `<div class="Card-div small-sep"` + style_string + `><div class="card-frame">`;
+                if (is_ready === false && is_pledge === false) {
+                    full_string = `<div class="Card-div rotated small-sep"` + style_string + `><div class="card-frame">`;
+                } else if (is_ready === true && is_pledge === true) {
+                    full_string = `<div class="Card-div rotated small-sep"` + style_string + `><div class="card-frame" style="transform: rotate(270deg);">`;
+                }
+                if (border_type === "playable") {
+                    card_class = card_class + " generic-playable-card";
+                } else if (border_type === "unplayable") {
+                    card_class = card_class + " generic-unplayable-card";
+                } else {
+                    card_class = card_class + " generic-blue-border";
+                }
+                j = 0;
+                for (var attachment_data in attachments) {
+                    attachment_data = attachments[j];
+                    var attachment_string_id = (j).toString();
+                    var attachment_name = attachment_data["Name"].split(' ').join('_');
+                    var attachment_ready = attachment_data["Ready"];
+                    var is_magus = attachment_data["Magus"];
+                    var user_magus = attachment_data["Owner"];
+                    var attachment_class = "Attachment-Card";
+                    var attachment_enlarge_card_formula = ` onmouseover="changeDef(this.src)"`;
+                    if (is_magus === true) {
+                        if (user_magus == "{{ user.username }}") {
+                            attachment_enlarge_card_formula = ` data-deepstruck=` + attachment_name + ` onmouseover='changeDef("https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + this.dataset.deepstruck + ".png")'`
+                        }
+                        attachment_name = replaceCardback("Cardback", target_number);
+                    }
+                    attachment_string_id = "ATTACHMENT/" + string_id + "/" + attachment_string_id;
+                    var attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name + ".png";
+                    var attachment_rotation = "";
+                    if (attachment_ready === false) {
+                        attachment_class = "Exhausted-Attachment-Card";
+                        attachment_rotation = " style='transform:rotate(90deg);'"
+                        attachment_route_text = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" + attachment_name + ".png";
+                    }
+                    var attachment_style_string = "";
+                    if (attachment_rotation === "") {
+                        attachment_style_string = ` style="margin-left: ` + (j).toString() + `vw"`;
+                    } else {
+                        attachment_style_string = ` style="rotate: 90deg; margin-left: ` + (j).toString() + `vw"`;
+                    }
+                    full_string += `<input type="image" src=` + attachment_route_text + ` alt=` + attachment_route_text + ` id=` + attachment_string_id + attachment_style_string + ` onclick="testImageButton(this.id);" class=` + attachment_class + attachment_enlarge_card_formula + ` onmouseout="changeDefOut()">`
+                    j = j + 1;
+                }
+                var style_string = ` style="margin-left: ` + (j).toString() + `vw;"`;
+                full_string += `<input type="image" src=` + route_text + ` alt=` + route_text + ` id=` + string_id + style_string + ` onclick="testImageButton(this.id);" class="` + card_class + `"` + enlarge_card_formula + ` onmouseout="changeDefOut()">`
+                if (target) {
+                    var style_string_reticle = `style="left: ` + (j).toString() + `vw;"`;
+                    full_string += `<img src="/static/images/aiming_reticle_` + target + `.png" ` + style_string_reticle + ` alt="bugged" class="aiming-reticle-in-play"></img>`;
+                }
+                if (additional_helper_text !== "None")
+                {
+                    full_string += `<img src="/static/images/Info_Icon.png" class="info-icon"></img>`;
+                }
+                if (damage !== "0") {
+                    full_string += `<img src="/static/images/damagetokens/` + damage + `_Damage.png" alt="` + damage + `" class="Damage"></img>`;
+                }
+                if (faith !== "0") {
+                    full_string += `<img src="/static/images/faithtokens/` + faith + `_faith.png" alt="` + faith + `" class="Faith"></img>`;
+                }
+                full_string += `</div></div>`;
+                document.getElementById(target_headquarters).insertAdjacentHTML("beforeend", full_string);
+                el = document.getElementById(string_id);
+                el.addEventListener('contextmenu', e => showContextMenu(e, string_id))
+                i = i + 1;
+            }
+        }
+
+        function changeDef(image_src) {
+            var current_image_src = image_src;
+            console.log(current_image_src);
+            if (!(pledges_array.includes(current_image_src))) {
+                helperCard = document.getElementById("LargeHelperCard");
+                helperCard.src=image_src;
+                helperCard.style.width = current_helper_width;
+                helperCard.style.height = current_helper_height;
+                hover_container = document.getElementById("hover-container");
+                hover_container.style.display = "block";
+                adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+                adjacent_helper_card.src=image_src;
+                adjacent_helper_card.style.width = current_adj_helper_width;
+                adjacent_helper_card.style.height = current_adj_helper_height;
+            } else {
+                changeDefRotate(image_src);
+            }
+        }
+
+        function changeDefDeck(image_src, card_count, user_num, orikan_card_name) {
+            var orikan_src = "https://s3.us-east-1.amazonaws.com/images.conquestdb.com/CardImages/" +  orikan_card_name + ".png";
+            helperCard = document.getElementById("LargeHelperCard");
+            helperCard.src=orikan_src;
+            helperCard.style.width = current_helper_width;
+            helperCard.style.height = current_helper_height;
+            hover_container = document.getElementById("hover-container");
+            hover_container.style.display = "block";
+            adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+            adjacent_helper_card.src=orikan_src;
+            adjacent_helper_card.style.width = current_adj_helper_width;
+            adjacent_helper_card.style.height = current_adj_helper_height;
+            var target_deck_id = "count-" + user_num;
+            var e = document.getElementById(target_deck_id);
+            e.innerHTML = `<p>` + card_count + `</p>`;
+            e.style.display = "block";
+        }
+
+        function changeDefRotate(image_src) {
+            var og_image_src = image_src.replace("CroppedImages", "CardImages");
+            if (helper_is_large === "F") {
+                og_image_src = image_src.replace("PlanetImages", "RotatedPlanetImages");
+            } else {
+                og_image_src = image_src.replace("CardImages", "RotatedCardImages");
+            }
+            var adjacent_helper_card_src = image_src;
+            adjacent_helper_card_src = adjacent_helper_card_src.replace("CardImages", "RotatedCardImages")
+            helperCard = document.getElementById("LargeHelperCard");
+            helperCard.src=og_image_src;
+            hover_container = document.getElementById("hover-container");
+            hover_container.style.display = "block";
+            adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+            adjacent_helper_card.src=adjacent_helper_card_src;
+            adjacent_helper_card.style.width = current_adj_helper_height;
+            adjacent_helper_card.style.height = current_adj_helper_width;
+            if (helper_is_large === "T") {
+                helperCard.style.width = current_helper_height;
+                helperCard.style.height = current_helper_width;
+            } else {
+                helperCard.style.width = current_helper_width;
+                helperCard.style.height = current_helper_height;
+            }
+        }
+
+        function changeDefRotateAndHelp(image_src, help_text) {
+            var og_image_src = image_src.replace("CroppedImages", "CardImages");
+            if (helper_is_large === "F") {
+                og_image_src = image_src.replace("PlanetImages", "RotatedPlanetImages");
+            }
+            var adjacent_helper_card_src = image_src;
+            adjacent_helper_card_src = adjacent_helper_card_src.replace("CardImages", "RotatedCardImages")
+            helperCard = document.getElementById("LargeHelperCard");
+            helperCard.src=og_image_src;
+            hover_container = document.getElementById("hover-container");
+            hover_container.style.display = "block";
+            adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+            adjacent_helper_card.src=adjacent_helper_card_src;
+            adjacent_helper_card.style.width = current_adj_helper_height;
+            adjacent_helper_card.style.height = current_adj_helper_width;
+            if (helper_is_large === "T") {
+                helperCard.style.width = current_helper_height;
+                helperCard.style.height = current_helper_width;
+            } else {
+                helperCard.style.width = current_helper_width;
+                helperCard.style.height = current_helper_height;
+            }
+            help_text = help_text.replaceAll("\n", "<br>")
+            help_text = '<h2 style="color: yellow;">Additional Info:</h2><p style="color: white;">' + help_text + '</p>';
+            console.log(help_text);
+            var helper = document.getElementById("helper-text-box")
+            helper.style.display = "Block";
+            helper.innerHTML = help_text;
+        }
+
+        function changeDefAndHelp(image_src, help_text) {
+            var og_image_src = image_src.replace("CroppedImages", "CardImages");
+            changeDef(og_image_src);
+            help_text = help_text.replaceAll("\n", "<br>")
+            help_text = help_text.replaceAll("RETREAT", `<b style="color:red; font-size:x-large;">RETREAT</b>`);
+            help_text = '<h2 style="color: yellow;">Additional Info:</h2><p style="color: white;">' + help_text + '</p>';
+            console.log(help_text);
+            var helper = document.getElementById("helper-text-box")
+            helper.style.display = "Block";
+            helper.innerHTML = help_text;
+        }
+
+        function changeDefOut() {
+            var helper = document.getElementById("helper-text-box")
+            helper.style.display = "None";
+            hover_container = document.getElementById("hover-container");
+            hover_container.style.display = "none";
+            var adjacent_helper_card = document.getElementById("AdjacentHelperCard");
+        }
+
+        function changeDefDeckOut(user_num) {
+            var target_deck_id = "count-" + user_num;
+            var e = document.getElementById(target_deck_id);
+            e.style.display = "none";
+            changeDefOut();
+        }
+
+        function showDiscard(discard_id) {
+            var target_discard_display = "expanded/" + discard_id;
+            target_discard_display = target_discard_display.split('/').join('-');
+            var x = document.getElementById(target_discard_display);
+            if (x.style.display !== "block") {
+                x.style.display = "block";
+            } else {
+                x.style.display = "none";
+            }
+        }
+
+        function getCursor(event) {
+            mouse_x = event.clientX;
+            mouse_y = event.clientY;
+            var hover_container = document.getElementById("hover-container");
+            var pos_x = mouse_x + 10;
+            var pos_y = mouse_y;
+            if (pos_y > window.screen.availHeight * (5 / 10) && document.getElementById("AdjacentHelperCard").style.display !== "none") {
+                var integer_height_vh = parseInt(current_helper_height.replace(/\D/g,''));
+                pos_y = pos_y - window.screen.availHeight * integer_height_vh / 100 * 1.2;
+            } else {
+                pos_y = pos_y + 30;
+            }
+            hover_container.style.left = pos_x + 'px';
+            hover_container.style.top = pos_y + 'px';
+        }
+
+        function showRemoved(removed_id) {
+            var target_removed_display = "expanded/" + removed_id;
+            target_removed_display = target_removed_display.split('/').join('-');
+            var x = document.getElementById(target_removed_display);
+            if (x.style.display !== "block") {
+                x.style.display = "block";
+            } else {
+                x.style.display = "none";
+            }
+        }
+
+        function closeVictoryMessage() {
+            document.getElementById("victory-message-box").style.display = "none";
+        }
+
+        function displayVictoryMessage(player, reason) {
+            document.getElementById("victory-message").innerHTML = player + " wins!"
+            document.getElementById("reason-victory").innerHTML = "The game was ended by " + reason + "!"
+            document.getElementById("victory-message-box").style.display = "flex";
+        }
+    </script>
+{% endblock %}

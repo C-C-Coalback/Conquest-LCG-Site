@@ -1,0 +1,119 @@
+#full-game-box {
+    display: grid;
+    grid-template-columns: 77px 77px 77px 77px 122px 300px 580px 177px;
+    grid-template-rows: 150px auto 140px;
+    grid-template-areas:
+    "removed2 discard2 deck2 resources2 initiative2 hand2 headquarters2 victory2"
+    "inplay inplay inplay inplay inplay inplay inplay inplay"
+    "removed1 discard1 deck1 resources1 initiative1 hand1 headquarters1 victory1";
+    border-right: dashed 1px aliceblue;
+    height: 98vh;
+    position: relative;
+    width: 81vw;
+    overflow-x: scroll;
+}
+
+#in-play-box {
+    position: relative;
+    width: 80vw;
+    grid-area: inplay;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+    grid-template-areas:
+    "play20 play21 play22 play23 play24 play25 play26"
+    "planet0 planet1 planet2 planet3 planet4 planet5 planet6"
+    "play10 play11 play12 play13 play14 play15 play16";
+    align-self: center;
+    padding-bottom: 10px;
+}
+
+.attachments-planet-2 {
+    position:absolute;
+    height:75px;
+    width:10vw;
+    pointer-events:none;
+    overflow-x:auto;
+    overflow-y:hidden;
+    top:0%;
+    left:0;
+}
+
+.attachments-planet-1 {
+    position:absolute;
+    height:75px;
+    width:10vw;
+    pointer-events:none;
+    overflow-x:auto;
+    overflow-y:hidden;
+    bottom: -30px;
+}
+
+#victory-display-player-2 {
+    top: 0;
+}
+
+#victory-display-player-1 {
+    bottom: 0;
+}
+
+#expanded-DISCARD_PILE-2 {
+    position: absolute;
+    top: 90px;
+    left: 5vw;
+    display:none;
+    border: 5px solid blue;
+    background-color: lightblue;
+}
+
+#expanded-discard-2-settings {
+    max-width: 30vw;
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row;
+}
+
+#expanded-REMOVED_PILE-2 {
+    position: absolute;
+    top: 90px;
+    display:none;
+    border: 5px solid blue;
+    background-color: lightblue;
+}
+
+#expanded-removed-2-settings {
+    max-width: 30vw;
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row;
+}
+
+#expanded-DISCARD_PILE-1 {
+    position:absolute;
+    bottom: 90px;
+    left: 5vw;
+    display:none;
+    border: 5px solid blue;
+    background-color: lightblue;
+}
+
+#expanded-discard-1-settings {
+    max-width: 30vw;
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row;
+}
+
+#expanded-REMOVED_PILE-1 {
+    position:absolute;
+    bottom: 90px;
+    display:none;
+    border: 5px solid blue;
+    background-color: lightblue;
+}
+
+#expanded-removed-1-settings {
+    max-width: 30vw;
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row;
+}

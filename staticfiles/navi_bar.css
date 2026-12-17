@@ -1,0 +1,66 @@
+.navi-bar-item {
+  display: inline;
+  float: left;
+}
+
+#navi-bar {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #333;
+}
+
+.avatar {
+    position:absolute;
+    width: 40px;
+    height: 40px;
+    right: 90px;
+}
+
+.pull-right {
+    float: right
+}
+
+#loggedin-name {
+    position:absolute;
+    top: 6px;
+    right: 140px;
+}
+
+#log-out-button {
+    position:absolute;
+    top: 20px;
+    right: 20px;
+}
+
+li a {
+  display: block;
+  color: white;
+  text-align: center;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+body {
+    background: #050505 url("images/ImperialAquila.jpg") no-repeat;
+    background-size: 100%;
+}
+
+p {
+    color: green;
+}
+
+div {
+    color: green;
+}
+
+h1 {
+    color: green;
+}
+h2 {
+    color: green;
+}
+h3 {
+    color: green;
+}
